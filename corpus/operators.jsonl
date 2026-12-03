@@ -1,0 +1,217 @@
+{"id": "operators-001", "formula": "=1+2", "expect": 3, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-002", "formula": "=5-8", "expect": -3, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-003", "formula": "=4*2.5", "expect": 10, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-004", "formula": "=7/2", "expect": 3.5, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-005", "formula": "=2^10", "expect": 1024, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-006", "formula": "=-2^2", "expect": 4, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-007", "formula": "=0-2^2", "expect": -4, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-008", "formula": "=2^3^2", "expect": 64, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-009", "formula": "=2+3*4", "expect": 14, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-010", "formula": "=(2+3)*4", "expect": 20, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-011", "formula": "=50%", "expect": 0.5, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-012", "formula": "=200*10%", "expect": 20, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-013", "formula": "=2^-1", "expect": 0.5, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-014", "formula": "=-5%", "expect": -0.05, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-015", "formula": "=10-4-3", "expect": 3, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-016", "formula": "=100/10/2", "expect": 5, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-017", "formula": "=2*3^2", "expect": 18, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-018", "formula": "=--3", "expect": 3, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-019", "formula": "=+5", "expect": 5, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-020", "formula": "=2*-3", "expect": -6, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-021", "formula": "=2^-2", "expect": 0.25, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-022", "formula": "=-2^-2", "expect": 0.25, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-023", "formula": "=2^50%", "expect": 1.4142135623730951, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-024", "formula": "=1+2*3", "expect": 7, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-025", "formula": "=--\"3\"", "expect": 3, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-026", "formula": "= 1 + 2 ", "expect": 3, "source": "DESIGN §5: spaces around operators do not change the result", "family": "operators"}
+{"id": "operators-027", "formula": "=2^0.5", "expect": 1.4142135623730951, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-028", "formula": "=1+2&3+4", "expect": "37", "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-029", "formula": "=\"a\"&\"b\"=\"ab\"", "expect": true, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-030", "formula": "=1+2=3", "expect": true, "source": "DESIGN §5: arithmetic operators and precedence", "family": "operators"}
+{"id": "operators-031", "formula": "=1=1&\"\"", "expect": false, "source": "DESIGN §5 and §4: & before =, so this is 1=\"1\", and comparison never converts", "family": "operators"}
+{"id": "operators-032", "formula": "=3>2>1", "expect": true, "source": "DESIGN §4 and §5: left to right, (3>2)>1 is TRUE>1 and any boolean > any number", "family": "operators"}
+{"id": "operators-033", "formula": "=1<2<3", "expect": false, "source": "DESIGN §4 and §5: left to right, (1<2)<3 is TRUE<3 and any boolean > any number", "family": "operators"}
+{"id": "operators-034", "formula": "=1E3", "expect": 1000, "source": "DESIGN §1: number literals", "family": "operators"}
+{"id": "operators-035", "formula": "=1E3+1", "expect": 1001, "source": "DESIGN §1: number literals", "family": "operators"}
+{"id": "operators-036", "formula": "=1.5E-1", "expect": 0.15, "source": "DESIGN §1: number literals", "family": "operators"}
+{"id": "operators-037", "formula": "=.5+.5", "expect": 1, "source": "DESIGN §1: number literals", "family": "operators"}
+{"id": "operators-038", "formula": "=\"say \"\"hi\"\"\"", "expect": "say \"hi\"", "source": "DESIGN §1: text literals, a doubled quote is one quote", "family": "operators"}
+{"id": "operators-039", "formula": "=\"a\"\"b\"", "expect": "a\"b", "source": "DESIGN §1: text literals, a doubled quote is one quote", "family": "operators"}
+{"id": "operators-040", "formula": "=\"\"", "expect": "", "source": "DESIGN §1: text literals, a doubled quote is one quote", "family": "operators"}
+{"id": "operators-041", "formula": "=\"3\"+1", "expect": 4, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-042", "formula": "=\"abc\"+1", "expect": {"error": "#VALUE!"}, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-043", "formula": "=TRUE+1", "expect": 2, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-044", "formula": "=FALSE+1", "expect": 1, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-045", "formula": "=TRUE*TRUE", "expect": 1, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-046", "formula": "=\"2\"*\"3\"", "expect": 6, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-047", "formula": "=\"10\"/\"4\"", "expect": 2.5, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-048", "formula": "=A1+1", "expect": 1, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-049", "formula": "=A1*5", "expect": 0, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-050", "formula": "=A1&\"x\"", "expect": "x", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-051", "formula": "=1&\"a\"", "expect": "1a", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-052", "formula": "=1&2", "expect": "12", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-053", "formula": "=1.5&\"\"", "expect": "1.5", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-054", "formula": "=TRUE&\"\"", "expect": "TRUE", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-055", "formula": "=FALSE&\"!\"", "expect": "FALSE!", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-056", "formula": "=\"a\"&\"b\"", "expect": "ab", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-057", "formula": "=\"a\"&1+2", "expect": "a3", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-058", "formula": "=-\"3\"", "expect": -3, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-059", "formula": "=-\"a\"", "expect": {"error": "#VALUE!"}, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-060", "formula": "=-TRUE", "expect": -1, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-061", "formula": "=\"\"+1", "expect": {"error": "#VALUE!"}, "source": "DESIGN §2: empty text is text that does not read as a number (it is not a blank cell)", "family": "operators"}
+{"id": "operators-062", "formula": "=A1+B1", "cells": {"A1": 2, "B1": 3}, "expect": 5, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-063", "formula": "=A1*B1", "cells": {"A1": "4", "B1": 2}, "expect": 8, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-064", "formula": "=A1+1", "cells": {"A1": true}, "expect": 2, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-065", "formula": "=A1+1", "cells": {"A1": "abc"}, "expect": {"error": "#VALUE!"}, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-066", "formula": "=-A1", "cells": {"A1": 5}, "expect": -5, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-067", "formula": "=A1%", "cells": {"A1": 25}, "expect": 0.25, "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-068", "formula": "=A1&B1", "cells": {"A1": "a", "B1": "b"}, "expect": "ab", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-069", "formula": "=A1&B1", "cells": {"A1": 1, "B1": 2}, "expect": "12", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-070", "formula": "=100000&\"\"", "expect": "100000", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-071", "formula": "=0.5&\"\"", "expect": "0.5", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-072", "formula": "=-1&\"\"", "expect": "-1", "source": "DESIGN §2: coercion in operators", "family": "operators"}
+{"id": "operators-073", "formula": "=0.1+0.2&\"\"", "expect": "0.3", "source": "DESIGN §1: numbers are shown with 15 significant digits", "family": "operators"}
+{"id": "operators-074", "formula": "=1/0", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-075", "formula": "=0/0", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-076", "formula": "=#N/A+1", "expect": {"error": "#N/A"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-077", "formula": "=1+#N/A", "expect": {"error": "#N/A"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-078", "formula": "=1/0+1", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-079", "formula": "=(1/0)&\"a\"", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-080", "formula": "=1/0=1/0", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-081", "formula": "=-(1/0)", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-082", "formula": "=(1/0)%", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-083", "formula": "=1/0+#N/A", "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2: with two errors, the left one", "family": "operators"}
+{"id": "operators-084", "formula": "=#N/A+1/0", "expect": {"error": "#N/A"}, "source": "DESIGN §2: with two errors, the left one", "family": "operators"}
+{"id": "operators-085", "formula": "=#VALUE!&\"x\"", "expect": {"error": "#VALUE!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-086", "formula": "=#REF!*2", "expect": {"error": "#REF!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-087", "formula": "=#NUM!-1", "expect": {"error": "#NUM!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-088", "formula": "=#NAME?=1", "expect": {"error": "#NAME?"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-089", "formula": "=#NULL!+0", "expect": {"error": "#NULL!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-090", "formula": "=A1+1", "cells": {"A1": "=1/0"}, "expect": {"error": "#DIV/0!"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-091", "formula": "=A1&\"x\"", "cells": {"A1": {"error": "#N/A"}}, "expect": {"error": "#N/A"}, "source": "DESIGN §2 and §8: errors in operators", "family": "operators"}
+{"id": "operators-092", "formula": "=(-4)^0.5", "expect": {"error": "#NUM!"}, "source": "DESIGN §8: an impossible number is #NUM! (the square root of a negative number, as SQRT documents)", "family": "operators"}
+{"id": "operators-093", "formula": "=10^308*10", "expect": {"error": "#NUM!"}, "source": "DESIGN §8: a result too large for a number is #NUM!", "family": "operators"}
+{"id": "operators-094", "formula": "=1=1", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-095", "formula": "=1<>1", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-096", "formula": "=2>1", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-097", "formula": "=1>=1", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-098", "formula": "=1<1", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-099", "formula": "=1<=0", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-100", "formula": "=\"a\"=\"A\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-101", "formula": "=\"3\"=3", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-102", "formula": "=\"a\"<\"b\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-103", "formula": "=10<\"9\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-104", "formula": "=\"z\"<FALSE", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-105", "formula": "=TRUE>100", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-106", "formula": "=FALSE<TRUE", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-107", "formula": "=1=TRUE", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-108", "formula": "=\"TRUE\"=TRUE", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-109", "formula": "=TRUE=TRUE", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-110", "formula": "=\"apple\"<\"Banana\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-111", "formula": "=\"B\">\"a\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-112", "formula": "=\"a\"<\"aa\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-113", "formula": "=\"abc\"<>\"ABC\"", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-114", "formula": "=0=FALSE", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-115", "formula": "=\"\"=0", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-116", "formula": "=\"3\">2", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-117", "formula": "=\"3\"<>3", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-118", "formula": "=A1=0", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-119", "formula": "=A1=\"\"", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-120", "formula": "=A1=FALSE", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-121", "formula": "=A1<1", "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-122", "formula": "=A1<>0", "expect": false, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-123", "formula": "=A1=B1", "expect": true, "source": "DESIGN §4: two blanks are equal", "family": "operators"}
+{"id": "operators-124", "formula": "=0.1+0.2=0.3", "expect": true, "source": "DESIGN §1: comparison of numbers rounds to 15 significant digits", "family": "operators"}
+{"id": "operators-125", "formula": "=A1=B1", "cells": {"A1": "x", "B1": "X"}, "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-126", "formula": "=A1>B1", "cells": {"A1": true, "B1": "zzz"}, "expect": true, "source": "DESIGN §4: comparison never converts between types; number < text < boolean; text without case", "family": "operators"}
+{"id": "operators-127", "formula": "=sum(1,2)", "expect": 3, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-128", "formula": "=Sum(1,2)", "expect": 3, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-129", "formula": "=NOSUCHFUNCTION(1)", "expect": {"error": "#NAME?"}, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-130", "formula": "=1+NOSUCHFUNCTION()", "expect": {"error": "#NAME?"}, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-131", "formula": "=SUM(1,2)*2", "expect": 6, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-132", "formula": "=(1+2)*(3+4)", "expect": 21, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-133", "formula": "=((2))", "expect": 2, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-134", "formula": "=2*(3+(4-1))", "expect": 12, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-135", "formula": "=-(2+3)", "expect": -5, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-136", "formula": "=TRUE", "expect": true, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-137", "formula": "=FALSE", "expect": false, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-138", "formula": "=3", "expect": 3, "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-139", "formula": "=\"x\"", "expect": "x", "source": "DESIGN §6 and §8: function names ignore case; unknown function is #NAME?", "family": "operators"}
+{"id": "operators-140", "formula": "=\" 3 \"+1", "expect": 4, "source": "Ruling by Mara on corpus/UNSURE.md (team chat): spaces around the digits are accepted", "family": "operators"}
+{"id": "operators-141", "formula": "=\"5%\"+0", "expect": 0.05, "source": "Ruling by Mara on corpus/UNSURE.md (team chat): a trailing percent sign reads as a number", "family": "operators"}
+{"id": "operators-142", "formula": "=\"1e3\"+0", "expect": 1000, "source": "Ruling by Mara on corpus/UNSURE.md (team chat): an exponent reads as a number", "family": "operators"}
+{"id": "operators-143", "formula": "=1/3&\"\"", "expect": "0.333333333333333", "source": "Ruling by Mara on corpus/UNSURE.md (team chat): 15 significant digits", "family": "operators"}
+{"id": "operators-144", "formula": "=10%%", "expect": 0.001, "source": "Ruling by Mara on corpus/UNSURE.md (team chat): a doubled percent is accepted", "family": "operators"}
+{"id": "operators-145", "formula": "=A1=3", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-146", "formula": "=A1=A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-147", "formula": "=A1>A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-148", "formula": "=A1>1000000", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-149", "formula": "=A1<A3", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-150", "formula": "=A1=\"3\"", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-151", "formula": "=A1+0=A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-152", "formula": "=A1*1=3", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-153", "formula": "=--A1=3", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-154", "formula": "=VALUE(A1)=A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-155", "formula": "=A1&\"\"=A2&\"\"", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-156", "formula": "=A3=1", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-157", "formula": "=A3=A5", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-158", "formula": "=A3>A5", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-159", "formula": "=A3+0=1", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-160", "formula": "=A5=\"true\"", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-161", "formula": "=A4>A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-162", "formula": "=A2<A4", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-163", "formula": "=IF(A1=3,\"same\",\"different\")", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": "different", "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-164", "formula": "=IF(A1>3,\"text is greater\",\"no\")", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": "text is greater", "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-165", "formula": "=A1<>A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-166", "formula": "=A1>=A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-167", "formula": "=A1<=A2", "cells": {"A1": "3", "A2": 3, "A3": true, "A4": "abc", "A5": "TRUE"}, "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-168", "formula": "=\"10\"<\"9\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-169", "formula": "=\"10\"<9", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-170", "formula": "=10<\"9\"+0", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-171", "formula": "=\"abc\">999999", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-172", "formula": "=\"\"<0", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-173", "formula": "=-1<\"\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-174", "formula": "=1E+300<\"0\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-175", "formula": "=TRUE>\"zzz\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-176", "formula": "=TRUE=1", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-177", "formula": "=FALSE=0", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-178", "formula": "=TRUE=\"TRUE\"", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-179", "formula": "=FALSE>99", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-180", "formula": "=\"1\"+0=1", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-181", "formula": "=1&\"\"=\"1\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-182", "formula": "=\"1e3\"=1000", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-183", "formula": "=\"1e3\"+0=1000", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-184", "formula": "=2>\"1\"", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-185", "formula": "=2<\"1\"", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-186", "formula": "=\"2024-01-01\"<45292", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-187", "formula": "=\"3\">=3", "expect": true, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-188", "formula": "=3>=\"3\"", "expect": false, "authority": "team", "source": "DESIGN §4 (the documented sort order: numbers, then text, then logical values; a comparison never converts)", "family": "operators"}
+{"id": "operators-189", "formula": "=\"Z\"<\"a\"", "expect": false, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-190", "formula": "=\"a\"<\"Z\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-191", "formula": "=\"B\"<\"a\"", "expect": false, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-192", "formula": "=\"apple\"=\"APPLE\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-193", "formula": "=\"a\"<>\"A\"", "expect": false, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-194", "formula": "=\" a\"=\"a\"", "expect": false, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-195", "formula": "=\"ab\"<\"abc\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-196", "formula": "=\"abc\"<\"abd\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-197", "formula": "=\"Zebra\">\"apple\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-198", "formula": "=\"a\">=\"A\"", "expect": true, "authority": "team", "source": "DESIGN §4: text compares without case, character by character", "family": "operators"}
+{"id": "operators-199", "formula": "=A1<1", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-200", "formula": "=A1>-1", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-201", "formula": "=A1=\"a\"", "cells": {"B1": 1}, "expect": false, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-202", "formula": "=A1<\"a\"", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-203", "formula": "=A1<TRUE", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-204", "formula": "=A1>=FALSE", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-205", "formula": "=A1<>0", "cells": {"B1": 1}, "expect": false, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-206", "formula": "=A1<>\"\"", "cells": {"B1": 1}, "expect": false, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-207", "formula": "=A1>\"\"", "cells": {"B1": 1}, "expect": false, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-208", "formula": "=-1<A1", "cells": {"B1": 1}, "expect": true, "authority": "team", "source": "DESIGN §4: a blank cell takes the type of the other side (0, empty text or FALSE)", "family": "operators"}
+{"id": "operators-209", "formula": "=A1=0", "cells": {"A1": "=\"\""}, "expect": false, "authority": "reading", "source": "DESIGN §4 with ISBLANK documentation: a cell holding empty text is text, not a blank", "family": "operators"}
+{"id": "operators-210", "formula": "=A1=\"\"", "cells": {"A1": "=\"\""}, "expect": true, "authority": "reading", "source": "DESIGN §4 with ISBLANK documentation: a cell holding empty text is text, not a blank", "family": "operators"}
+{"id": "operators-211", "formula": "=A1>0", "cells": {"A1": "=\"\""}, "expect": true, "authority": "reading", "source": "DESIGN §4 with ISBLANK documentation: a cell holding empty text is text, not a blank", "family": "operators"}
+{"id": "operators-212", "formula": "=A1=FALSE", "cells": {"A1": "=\"\""}, "expect": false, "authority": "reading", "source": "DESIGN §4 with ISBLANK documentation: a cell holding empty text is text, not a blank", "family": "operators"}
+{"id": "operators-213", "formula": "=A1<FALSE", "cells": {"A1": "=\"\""}, "expect": true, "authority": "reading", "source": "DESIGN §4 with ISBLANK documentation: a cell holding empty text is text, not a blank", "family": "operators"}
+{"id": "operators-214", "formula": "=\"a\"=#N/A", "expect": {"error": "#N/A"}, "authority": "team", "source": "DESIGN §2 and §4: an error on either side of a comparison is returned", "family": "operators"}
+{"id": "operators-215", "formula": "=#N/A=#N/A", "expect": {"error": "#N/A"}, "authority": "team", "source": "DESIGN §2 and §4: an error on either side of a comparison is returned", "family": "operators"}
+{"id": "operators-216", "formula": "=1/0<>1/0", "expect": {"error": "#DIV/0!"}, "authority": "team", "source": "DESIGN §2 and §4: an error on either side of a comparison is returned", "family": "operators"}
+{"id": "operators-217", "formula": "=A1=A1", "cells": {"A1": {"error": "#N/A"}}, "expect": {"error": "#N/A"}, "authority": "team", "source": "DESIGN §2 and §4: an error on either side of a comparison is returned", "family": "operators"}
