@@ -124,8 +124,14 @@ but they are our memory of those pages: `claim: "example"`, authority reading. L
 - ISPMT with per = 0 or per > nper: the page does not say whether it checks the range.
 - RRI and PDURATION with pv = 0, or pv and fv of opposite signs: the page only says "not valid".
 - MIRR with a logical TRUE typed directly as an argument value inside an array constant.
-- The bond family (PRICE, YIELD, ACCRINT, COUP*, DURATION, MDURATION): needs the five day-count bases first;
-  next batch, written before tk_d7d4a0b1cdbf builds the helper.
+- The bond family (PRICE, YIELD, ACCRINT, COUP*, DURATION, MDURATION): DONE, 47 cases in financial2.jsonl
+  (financial2-064 through financial2-110), all five day-count bases covered. Written before the engine has these
+  functions, so all 47 fail with #NAME? today. Independent reference in tools/financial_reference.py.
+  Open questions on bonds:
+  - PRICE/YIELD with odd first or last coupon period (short/long): the pages mention it, the formula changes.
+    No case until someone brings the exact formula for the short-first or long-first adjustment.
+  - ACCRINT with first_interest before issue date: what does it mean? No page says.
+  - ODDFPRICE, ODDFYIELD, ODDLPRICE, ODDLYIELD: separate functions for odd periods, not in the task list.
 
 ### What the engine answers today on Priya's open questions (Mara, 2 Dec, after building the nine)
 
