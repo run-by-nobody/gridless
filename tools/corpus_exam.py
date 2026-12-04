@@ -12,8 +12,11 @@ What a person does in between (no code):
 Layout: one sheet per corpus case, named by the case id.  The cells of the case
 sit at their own addresses; the formula of the case sits in RESULT_CELL (ZZ999,
 far from every range the corpus reads, whole columns and rows included, and
-inside the grid of Google Sheets).  150 sheets per file: Google Sheets refuses
-more than 200.
+inside the grid of Google Sheets).  A case that reads a second sheet (Sheet2,
+'My sheet') gets a private copy of each, named ~uid_n so two cases never collide,
+and its formula is rewritten to point at them and at its own result sheet; the
+grader still finds the case by the id-named result sheet.  A file holds at most
+SHEET_BUDGET sheets: Google Sheets refuses more than 200.
 
 Three rules that make the stored answers worth something:
 - No answer of ours is written in the file: formula cells carry no <v>, and
@@ -29,9 +32,9 @@ Three rules that make the stored answers worth something:
   from memory of the file format; a name missing from it shows as #NAME? in
   the graded file, which `grade` reports as such.
 
-Left out, and listed by `write` with the reason: cases that use another sheet
-(their sheet names would collide with the case sheets), cases whose answer
-changes when the formula moves into a cell, volatile functions.  A case with
+Left out, and listed by `write` with the reason: cases whose answer changes when
+the formula moves into a cell, volatile functions, and cases that expect a
+circular reference (a program warns instead of storing a value).  A case with
 "steps" is graded on its first answer only.
 
 `grade` prints, for the files given:
@@ -59,6 +62,7 @@ import run_corpus  # noqa: E402
 RESULT_CELL = "ZZ999"
 RESULT_POS = (999, 702)
 PER_FILE = 150
+SHEET_BUDGET = 190               # a file holds at most this many sheets (Google Sheets caps near 200)
 ECHO_MARK = "gridless-echo"      # docProps title of a file whose answers are ours
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -91,6 +95,47 @@ XMATCH XOR
 WORKSHEET_FUTURE = {"FILTER", "SORT"}          # stored as _xlfn._xlws.NAME
 VOLATILE = re.compile(r"(?<![A-Za-z0-9_.])(RAND|RANDBETWEEN|RANDARRAY|NOW|TODAY)\s*\(", re.I)
 _CALL = re.compile(r"(?<![A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_.]*)\s*\(")
+# A sheet reference: a bare name or a 'quoted name', then a '!'.  Ranges use ':',
+# functions '(', tables '[': only a sheet puts a name before '!'.
+_SHEETREF = re.compile(r"('(?:[^']|'')*'|[A-Za-z_][A-Za-z0-9_.]*)(\s*!)")
+HOME = "sheet1"                  # the engine's default sheet, where a case's bare cells live
+
+
+def _quote_sheet(name):
+    """A sheet name as a formula writes it: always single-quoted, '' for a quote inside."""
+    return "'" + name.replace("'", "''") + "'"
+
+
+def rewrite_sheet_refs(formula, name_map):
+    """Rewrite the sheet part of every reference using name_map (lower-cased name ->
+    the name that sheet carries in the file).  A name not in the map (NoSuchSheet) is
+    left alone, so it stays the #REF! the corpus expects.  String literals untouched."""
+    parts = formula.split('"')
+    for i in range(0, len(parts), 2):            # even parts are outside quotes
+        def repl(m):
+            raw = m.group(1)
+            nm = raw[1:-1].replace("''", "'") if raw.startswith("'") else raw
+            dest = name_map.get(nm.lower())
+            return (_quote_sheet(dest) + m.group(2)) if dest else m.group(0)
+        parts[i] = _SHEETREF.sub(repl, parts[i])
+    return '"'.join(parts)
+
+
+def _plan_sheets(case):
+    """Split a case's cells into the home sheet (bare cells, Sheet1) and the foreign
+    sheets it names.  -> (home {addr: v}, foreign {lower name: {addr: v}})."""
+    home, foreign = {}, {}
+    for addr, v in (case.get("cells") or {}).items():
+        sheet, sep, bare = addr.rpartition("!")
+        if sep:
+            nm = sheet[1:-1].replace("''", "'") if sheet.startswith("'") else sheet
+            if nm.lower() == HOME:
+                home[bare] = v
+            else:
+                foreign.setdefault(nm.lower(), {})[bare] = v
+        else:
+            home[addr] = v
+    return home, foreign
 
 
 def file_formula(formula):
@@ -171,16 +216,15 @@ def _engine_value(case):
 
 def why_left_out(case):
     cells = case.get("cells") or {}
-    if "!" in case["formula"] or any("!" in a for a in cells):
-        return "uses another sheet"
     if VOLATILE.search(case["formula"]) or any(isinstance(v, str) and VOLATILE.search(v) for v in cells.values()):
         return "volatile function"
     if isinstance(case.get("expect"), dict) and "circular" in case["expect"]:
         return "expects a circular reference (a program warns instead of storing a value)"
     for a in cells:
-        if not re.match(r"^\$?[A-Za-z]{1,3}\$?\d+$", a):
+        bare = a.rpartition("!")[2]              # a cross-sheet case keeps its own sheets
+        if not re.match(r"^\$?[A-Za-z]{1,3}\$?\d+$", bare):
             return "cell address %r" % a
-        if _split(a) == RESULT_POS:
+        if _split(bare) == RESULT_POS:
             return "uses the result cell"
     here = _engine_value(case)
     ok_in_cell = here is not CircularReference and run_corpus.matches(case["expect"], here, case.get("tol"))
@@ -190,13 +234,7 @@ def why_left_out(case):
     return None
 
 
-def _sheet_xml(case, echo):
-    rows = {}
-    for addr, v in (case.get("cells") or {}).items():
-        r, c = _split(addr)
-        rows.setdefault(r, []).append((c, _value_xml(addr.replace("$", "").upper(), v)))
-    rows.setdefault(RESULT_POS[0], []).append(
-        (RESULT_POS[1], _formula_xml(RESULT_CELL, case["formula"], echo)))
+def _rows_to_sheet(rows):
     out = []
     for r in sorted(rows):
         cells = "".join(x for _, x in sorted(rows[r]))
@@ -204,8 +242,67 @@ def _sheet_xml(case, echo):
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="%s"><sheetData>%s</sheetData></worksheet>' % (MAIN, "".join(out))
 
 
+def _cells_rows(cells):
+    rows = {}
+    for addr, v in cells.items():
+        r, c = _split(addr)
+        rows.setdefault(r, []).append((c, _value_xml(addr.replace("$", "").upper(), v)))
+    return rows
+
+
+def _remap_cell(v, name_map):
+    """A cell value with the file's sheet names in it: a formula's sheet references
+    rewritten, and a text value that is itself a sheet name (INDIRECT("Sheet2!B1"))
+    swapped for the file's name of that sheet."""
+    if isinstance(v, str) and v.startswith("=") and "!" in v:
+        return rewrite_sheet_refs(v, name_map)
+    text = v["text"] if isinstance(v, dict) and "text" in v else v
+    if isinstance(text, str) and text.lower() in name_map:
+        dest = name_map[text.lower()]
+        return {"text": dest} if isinstance(v, dict) else dest
+    return v
+
+
+def case_sheets(case, echo, uid):
+    """The sheets one case needs in the file, result sheet first (named by the case id,
+    so grade can find it).  A case that names other sheets gets a private copy of each,
+    named ~uid_n, and every sheet reference it makes -- in the result formula, in a cell
+    that holds a formula, and in a text cell a sheet name is read from -- is rewritten to
+    point at them and at its own result sheet.  `uid` is unique within the file, so no
+    two cases' helpers collide."""
+    home, foreign = _plan_sheets(case)
+    name_map = {HOME: case["id"]}                # bare cells and Sheet1! -> the result sheet
+    for n, low in enumerate(sorted(foreign), 1):
+        name_map[low] = "~%d_%d" % (uid, n)      # built in full before any rewrite
+    cross = bool(foreign) or "!" in case["formula"]
+    if cross:
+        home = {a: _remap_cell(v, name_map) for a, v in home.items()}
+        foreign = {low: {a: _remap_cell(v, name_map) for a, v in cells.items()}
+                   for low, cells in foreign.items()}
+    formula = rewrite_sheet_refs(case["formula"], name_map) if cross else case["formula"]
+    rows = _cells_rows(home)
+    rows.setdefault(RESULT_POS[0], []).append(
+        (RESULT_POS[1], _formula_xml(RESULT_CELL, formula, echo)))
+    sheets = [(case["id"], _rows_to_sheet(rows))]
+    for low in sorted(foreign):
+        sheets.append((name_map[low], _rows_to_sheet(_cells_rows(foreign[low]))))
+    return sheets
+
+
+def _case_sheet_list(cases, echo):
+    """All (name, xml) sheets for the file, result sheets named by the case id."""
+    out = []
+    for uid, c in enumerate(cases, 1):
+        e = _engine_value(c) if echo else None
+        if e is BLANK or e is CircularReference or (isinstance(e, str) and e.startswith("crash")):
+            e = None
+        out.extend(case_sheets(c, e, uid))
+    return out
+
+
 def write_file(path, cases, echo=False):
-    n = len(cases)
+    sheet_list = _case_sheet_list(cases, echo)
+    n = len(sheet_list)
     ct = ['<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
           '<Default Extension="xml" ContentType="application/xml"/>',
           '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
@@ -213,8 +310,8 @@ def write_file(path, cases, echo=False):
     ct += ['<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="%s"/>' % (i, XLSX_SHEET) for i in range(1, n + 1)]
     rels = "".join('<Relationship Id="rId%d" Type="%s/worksheet" Target="worksheets/sheet%d.xml"/>' % (i, DOCREL, i)
                    for i in range(1, n + 1))
-    sheets = "".join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (_esc(c["id"]), i, i)
-                     for i, c in enumerate(cases, 1))
+    sheets = "".join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (_esc(name), i, i)
+                     for i, (name, _) in enumerate(sheet_list, 1))
     title = ECHO_MARK if echo else "Gridless corpus exam"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="%s">%s</Types>' % (CTYPES, "".join(ct)))
@@ -229,11 +326,8 @@ def write_file(path, cases, echo=False):
                    '<workbook xmlns="%s" xmlns:r="%s"><sheets>%s</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>'
                    % (MAIN, DOCREL, sheets))
         z.writestr("xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="%s">%s</Relationships>' % (PKGREL, rels))
-        for i, c in enumerate(cases, 1):
-            e = _engine_value(c) if echo else None
-            if e is BLANK or e is CircularReference or (isinstance(e, str) and e.startswith("crash")):
-                e = None
-            z.writestr("xl/worksheets/sheet%d.xml" % i, _sheet_xml(c, e))
+        for i, (_, xml) in enumerate(sheet_list, 1):
+            z.writestr("xl/worksheets/sheet%d.xml" % i, xml)
 
 
 def cmd_write(outdir, per_file=PER_FILE, echo=False, families=None):
@@ -245,11 +339,23 @@ def cmd_write(outdir, per_file=PER_FILE, echo=False, families=None):
         why = why_left_out(c)
         (left.append((c["id"], why)) if why else keep.append(c))
     os.makedirs(outdir, exist_ok=True)
+    # Pack cases into files: at most per_file cases, and at most SHEET_BUDGET sheets
+    # (a cross-sheet case brings helper sheets; Google Sheets refuses past ~200).
+    groups, cur, cur_sheets = [], [], 0
+    for c in keep:
+        s = 1 + len(_plan_sheets(c)[1])
+        if cur and (len(cur) >= per_file or cur_sheets + s > SHEET_BUDGET):
+            groups.append(cur)
+            cur, cur_sheets = [], 0
+        cur.append(c)
+        cur_sheets += s
+    if cur:
+        groups.append(cur)
     files = []
-    for k in range(0, len(keep), per_file):
-        name = "exam_%02d.xlsx" % (k // per_file + 1)
-        write_file(os.path.join(outdir, name), keep[k:k + per_file], echo)
-        files.append((name, keep[k]["id"], keep[min(k + per_file, len(keep)) - 1]["id"]))
+    for k, group in enumerate(groups, 1):
+        name = "exam_%02d.xlsx" % k
+        write_file(os.path.join(outdir, name), group, echo)
+        files.append((name, group[0]["id"], group[-1]["id"]))
     with open(os.path.join(outdir, "MANIFEST.txt"), "w", encoding="utf-8") as fh:
         fh.write("Gridless corpus exam: %d of %d cases in %d files, %d per file at most.\n"
                  % (len(keep), len(cases), len(files), per_file))
@@ -269,7 +375,10 @@ def cmd_write(outdir, per_file=PER_FILE, echo=False, families=None):
 def _is_echo(path):
     if os.path.isdir(path):
         core = os.path.join(path, "docProps", "core.xml")
-        return os.path.exists(core) and ECHO_MARK in open(core, encoding="utf-8", errors="replace").read()
+        if not os.path.exists(core):
+            return False
+        with open(core, encoding="utf-8", errors="replace") as fh:
+            return ECHO_MARK in fh.read()
     with zipfile.ZipFile(path) as z:
         try:
             return ECHO_MARK in z.read("docProps/core.xml").decode("utf-8", "replace")

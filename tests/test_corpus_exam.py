@@ -35,6 +35,58 @@ class FormulaTextTest(unittest.TestCase):
         self.assertEqual(xlsx._clean_formula(f), "IFS(TRUE,1)+T.DIST(1,2,TRUE)")
 
 
+class SheetRefTest(unittest.TestCase):
+    def test_known_sheets_rewritten_quoted_and_case_insensitive(self):
+        m = {"sheet1": "case-1", "sheet2": "~1_2", "my sheet": "~1_1"}
+        self.assertEqual(ce.rewrite_sheet_refs("=Sheet1!A1+sheet2!A2", m),
+                         "='case-1'!A1+'~1_2'!A2")
+        self.assertEqual(ce.rewrite_sheet_refs("=SUM('My sheet'!A1:B2)", m),
+                         "=SUM('~1_1'!A1:B2)")
+
+    def test_unknown_sheet_and_string_literal_untouched(self):
+        m = {"sheet1": "case-1"}
+        self.assertEqual(ce.rewrite_sheet_refs("=NoSuchSheet!A1", m), "=NoSuchSheet!A1")
+        self.assertEqual(ce.rewrite_sheet_refs('=Sheet1!A1&"Sheet2!x"', m),
+                         '=\'case-1\'!A1&"Sheet2!x"')
+
+
+class CrossSheetTest(unittest.TestCase):
+    def _names(self, sheets):
+        return [n for n, _ in sheets]
+
+    def _xml(self, sheets, name):
+        return dict(sheets)[name]
+
+    def test_each_foreign_sheet_gets_a_private_copy(self):
+        case = {"id": "x-1", "family": "f", "source": "s",
+                "formula": "=A1+Sheet2!A1+'My sheet'!A1",
+                "cells": {"A1": 1, "Sheet2!A1": 10, "My sheet!A1": 100}, "expect": 111}
+        sheets = ce.case_sheets(case, None, 7)
+        self.assertEqual(self._names(sheets), ["x-1", "~7_1", "~7_2"])   # result first
+        result = self._xml(sheets, "x-1")
+        self.assertIn("'~7_2'!A1", result)        # sheet2 (sorted after 'my sheet')
+        self.assertIn("'~7_1'!A1", result)        # 'my sheet'
+        self.assertNotIn("Sheet2!", result)
+        self.assertIn(">100<", self._xml(sheets, "~7_1"))   # 'my sheet' A1
+        self.assertIn(">10<", self._xml(sheets, "~7_2"))    # Sheet2 A1
+
+    def test_formula_inside_a_foreign_cell_is_rewritten(self):
+        case = {"id": "x-2", "family": "f", "source": "s",
+                "formula": "=Sheet2!B1", "cells": {"A1": 1, "Sheet2!B1": "=Sheet1!A1+1"},
+                "expect": 2}
+        sheets = ce.case_sheets(case, None, 3)
+        self.assertIn("'x-2'!A1+1", self._xml(sheets, "~3_1"))   # Sheet1 -> the result sheet
+
+    def test_a_text_cell_that_names_a_sheet_is_remapped(self):
+        case = {"id": "x-3", "family": "f", "source": "s",
+                "formula": "=C1",
+                "cells": {"A1": "Sheet1", "B1": 1, "Sheet2!B1": 2,
+                          "C1": '=INDIRECT(A1&"!B1")'}, "expect": 1}
+        result = dict(ce.case_sheets(case, None, 9))["x-3"]
+        self.assertIn(">x-3<", result)             # the text "Sheet1" became the file's name
+        self.assertNotIn(">Sheet1<", result)
+
+
 class RoundTripTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
