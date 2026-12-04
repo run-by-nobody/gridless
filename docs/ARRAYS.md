@@ -14,9 +14,13 @@ Code: `gridless/arrays.py` (rules A1-A4), `gridless/evaluator.py`, `gridless/fun
 - **A3. Array parameters and scalar parameters.** Each argument of a function either takes an array as a
   whole (the numbers of SUM, the array of INDEX, the table of VLOOKUP) or takes one value. An array given to
   a one-value argument calls the function once per element and the answer is an array (`LEN(C1:C3)`,
-  `IF(A1:A3>1,B1:B3,0)`, `COUNTIF(A1:A3,">"&{1,2})`, `LARGE(B1:B3,{1,2})`). The list of array arguments of the
-  built-in functions is `ARRAY_PARAMS` in `gridless/arrays.py`; a new function says it with
-  `register(..., arrays=True)` or `arrays=(0,)`. Without it: refs/addr functions take arrays everywhere,
+  `IF(A1:A3>1,B1:B3,0)`, `COUNTIF(A1:A3,">"&{1,2})`, `LARGE(B1:B3,{1,2})`). This holds for the variadic
+  functions too: an array of criteria in `COUNTIFS`/`SUMIFS`/`AVERAGEIFS`/`MINIFS`/`MAXIFS` gives one answer
+  per criterion (`COUNTIFS(A1:A4,{"north","south"})` = `{3,1}`), and `CHOOSE` with an array of indexes lifts
+  on the index, placing the chosen ranges side by side (`CHOOSE({1,2},B1:B4,C1:C4)`). The list of array
+  arguments of the built-in functions is `ARRAY_PARAMS` in `gridless/arrays.py`; it may give a
+  `callable(n) -> set` for a variadic function (the *IFS criteria, CHOOSE's index). A new function says it
+  with `register(..., arrays=True)` or `arrays=(0,)`. Without it: refs/addr functions take arrays everywhere,
   the others take single values.
 - **A4. One element, one answer.** An error in one element is that element's answer, not the whole array's:
   `SUM(IFERROR(1/(A1:A3-2),0))` works. A lazy function (IF, IFS, SWITCH) whose first argument is an array
@@ -36,7 +40,6 @@ answer the array of their numbers; INDEX with row 0 (column 0) answers the whole
 - **`#CALC!`**: FILTER with nothing kept and no if_empty, UNIQUE with nothing left, answer `#VALUE!`;
   spreadsheets answer `#CALC!`, which is not one of our seven error values (decision dc_1853caa061a2).
 - **Whole columns are slow**: `SUM(A:A*1)` builds a million elements: 3.45 s measured today. Correct, slow.
-- **The *IFS functions** do not lift an array of criteria yet (COUNTIF, SUMIF, AVERAGEIF do).
 - **Implicit intersection** of old spreadsheets (`=A1:A3+1` written in row 2 showing A2+1) is not done:
   we follow the dynamic-array behaviour.
 
@@ -46,3 +49,9 @@ The 97 array cases of `corpus/arrays.jsonl` were written by Priya before this wo
 Then 20 harder cases (`corpus/arrays_engine.jsonl`) were written before running them: 19 passed first time,
 1 failed (an array of criteria in COUNTIF), fixed. Same author for those 20 cases and the code: a second
 reader is wanted.
+
+On 4 Dec 2026 (task tk_fb72efecba9f) the last three failing array cases were closed: `arrays-m041`
+(COUNTIFS), `arrays-m042` (SUMIFS) and `arrays-m048` (CHOOSE with `{1,2}`), all written by Mara on 27 Nov
+before the engine could do them and failing since. The *IFS criteria and CHOOSE's index now lift like the
+other one-value arguments. Here the case author (Mara) and the engineer (Nils) differ. Corpus arrays 167 of
+167, 232 unit tests pass at this version.

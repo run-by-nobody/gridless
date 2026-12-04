@@ -28,7 +28,7 @@ ARRAY_PARAMS = {
     # lookup and reference
     "INDEX": {0}, "MATCH": {1}, "XMATCH": {1},
     "VLOOKUP": {1}, "HLOOKUP": {1}, "LOOKUP": {1, 2}, "XLOOKUP": {1, 2, 3},
-    "CHOOSE": ALL, "ROWS": ALL, "COLUMNS": ALL, "ROW": ALL, "COLUMN": ALL,
+    "CHOOSE": lambda n: set(range(1, n)), "ROWS": ALL, "COLUMNS": ALL, "ROW": ALL, "COLUMN": ALL,
     "OFFSET": ALL, "INDIRECT": set(), "FORMULATEXT": ALL, "ADDRESS": set(),
     # information: TYPE of an array is 64, ISREF/ISFORMULA read the reference
     "TYPE": ALL, "ISREF": ALL, "ISFORMULA": ALL,
@@ -39,6 +39,15 @@ ARRAY_PARAMS = {
     "LARGE": {0}, "SMALL": {0},
     # the criteria of the *IF functions is one value: an array of criteria lifts
     "COUNTIF": {0}, "SUMIF": {0, 2}, "AVERAGEIF": {0, 2},
+    # the *IFS functions are variadic: the ranges are whole arrays, the criteria
+    # (one value each) lift when given an array.  COUNTIFS(rng,crit,rng,crit,...)
+    # has its ranges at the even indexes; SUMIFS/AVERAGEIFS/MINIFS/MAXIFS put the
+    # value range at 0 and the criteria ranges at the odd indexes.
+    "COUNTIFS": lambda n: set(range(0, n, 2)),
+    "SUMIFS": lambda n: {0} | set(range(1, n, 2)),
+    "AVERAGEIFS": lambda n: {0} | set(range(1, n, 2)),
+    "MINIFS": lambda n: {0} | set(range(1, n, 2)),
+    "MAXIFS": lambda n: {0} | set(range(1, n, 2)),
 }
 
 
@@ -46,11 +55,15 @@ def is_array(v):
     return isinstance(v, RangeValue) and not (v.nrows == 1 and v.ncols == 1)
 
 
-def array_args(spec):
-    """The set of argument indexes that take arrays, or ALL."""
+def array_args(spec, n=None):
+    """The set of argument indexes that take arrays, or ALL.  A variadic
+    function may give a callable(n) -> set in ARRAY_PARAMS: it is resolved with
+    the number of arguments of this call (the *IFS criteria, CHOOSE's index)."""
     p = getattr(spec, "arrays", None)
     if p is None:
         p = ARRAY_PARAMS.get(spec.name)
+    if callable(p):
+        p = p(n or 0)
     if p is None:
         return ALL if (spec.refs or spec.addr) else set()
     return p

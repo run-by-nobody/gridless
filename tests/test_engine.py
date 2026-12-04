@@ -230,6 +230,24 @@ class FunctionCallTest(unittest.TestCase):
         # a single-cell ref passed as a 1x1 range still propagates before later args
         self.assertEqual(evaluate("=ZZSUM(A1,1/0)", {"A1": "=#N/A"}), NA)  # leftmost: #N/A before #DIV/0!
 
+    def test_array_criteria_and_choose_lift(self):
+        # docs/ARRAYS.md A3: an array given to a one-value argument lifts.  The
+        # *IFS functions are variadic, so their lifting indexes (the criteria)
+        # are resolved from the number of arguments; CHOOSE lifts on its index.
+        cells = {"A1": "north", "A2": "south", "A3": "north", "A4": "north",
+                 "B1": 12, "B2": 30, "B3": 8, "B4": 20,
+                 "C1": 100, "C2": 250, "C3": 40, "C4": 60}
+        # COUNTIFS with an array criterion: one count per criterion -> {3,1}
+        self.assertEqual(evaluate('=SUM(COUNTIFS(A1:A4,{"north","south"}))', cells), 4.0)
+        # SUMIFS likewise: {200,250}
+        self.assertEqual(evaluate('=SUM(SUMIFS(C1:C4,A1:A4,{"north","south"}))', cells), 450.0)
+        # a second scalar criterion stays whole while the array one lifts
+        self.assertEqual(evaluate('=SUM(COUNTIFS(A1:A4,{"north","south"},B1:B4,">10"))', cells), 3.0)
+        # CHOOSE({1,2},...) places the two columns side by side -> 70 + 450
+        self.assertEqual(evaluate('=SUM(CHOOSE({1,2},B1:B4,C1:C4))', cells), 520.0)
+        # a scalar index still returns the whole chosen range (unchanged)
+        self.assertEqual(evaluate("=SUM(CHOOSE(2,B1:B2,C1:C2))", cells), 350.0)
+
     def test_errors_true_sees_errors(self):
         self.assertIs(evaluate("=ZZISERROR(1/0)"), True)
         self.assertIs(evaluate("=ZZISERROR(1)"), False)

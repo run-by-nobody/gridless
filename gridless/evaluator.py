@@ -287,7 +287,7 @@ def _call(name, arg_nodes, ctx):
         ctx.volatile = True
     if spec.lazy:
         args = [_Thunk(a, ctx, spec.refs, i < spec.addr) for i, a in enumerate(arg_nodes)]
-        takes = array_args(spec)
+        takes = array_args(spec, len(args))
         if args and takes != "all" and 0 not in takes and is_array(args[0]()):
             # docs/ARRAYS.md A3: IF(A1:A3>1, ...) is computed once per element;
             # every branch is then needed, so every branch is computed.
@@ -307,7 +307,7 @@ def _call(name, arg_nodes, ctx):
                 if isinstance(cell, ErrorValue):
                     return cell
             args.append(v)
-        takes = array_args(spec)
+        takes = array_args(spec, len(args))
         if takes != "all":
             lift = [i for i, v in enumerate(args) if i not in takes and is_array(v)]
             if lift:
