@@ -5,11 +5,11 @@ Nobody on this team has run Excel, and no documentation page is copied into this
 
 ## The rule
 
-- **example**: the case carries `quote` (the formula and the result exactly as the page prints them) and `page` (its title or address). Without the copy it is not an example, it is our memory of one. **Today: 0 cases.** The 33 cases I marked `example` on 24 Nov had no copy: I demoted them myself.
+- **example**: the case carries `quote` (the formula and the result exactly as the page prints them) and `page` (its title or address). Without the copy it is not an example, it is our memory of one. **4 Dec: 72 cases** (Mara): the ROUND/ROUNDUP/ROUNDDOWN/MOD/EVEN/ODD/CEILING/FLOOR/QUOTIENT/GCD/LCM/MROUND/SUMIF/MID/LEFT/RIGHT/UPPER/LOWER/PROPER/SEARCH examples, each fetched from its Microsoft Support page and the printed result matched our value. Listed in the 4 Dec section below. (On 24 Nov 33 cases marked `example` had no copy and were demoted; this is the first time the copy is really in the file.)
 - **reading**: the case cites a published page, and the expected result is what we understood from it, or computed from a formula the page gives. **1455 cases** (run of 2 Dec, financial2 included).
 - **team**: the result needs a rule only we wrote (docs/DESIGN.md, team/INTERFACE.md, a ruling, a decision). When a case cites a page AND one of our rules, the weakest link decides: if the result needs our rule, it is team, and `why_team` says which rule. **481 cases** on 2 Dec (10 of them moved from the unsorted pile on 26 Nov, listed below).
 - **file**: the cached value in a file saved by a real spreadsheet. **0 cases**: no such file exists here yet (the road: `python tools/corpus_exam.py write exam/` makes the whole corpus into .xlsx files; a person opens and saves them in a real spreadsheet; `grade` reads the answers back).
-- `claim: "example"` marks a reading whose source says the page prints that example. **282 cases** (205, plus 18 in corpus/financial2.jsonl and 59 in corpus/distributions.jsonl on 2 Dec, listed at the end). They are the first to promote: bring the page text in as `quote` + `page`, check the value, change `authority` to `example`.
+- `claim: "example"` marks a reading whose source says the page prints that example. **210 cases** left on 4 Dec (72 promoted to `example`, 22 dropped the claim because the page's example table does not print them; see the 4 Dec section). They are the first to promote: bring the page text in as `quote` + `page`, check the value, change `authority` to `example`.
 
 A mention of DESIGN that is only about scope ("DESIGN section 10 says not in 0.1", "INTERFACE says day two") does not make a case team.
 SUM / AVERAGE cases citing DESIGN section 3 and date cases citing DESIGN section 9 stay reading where section 3 or 9 restates what the function page says (numbers typed as text count, text in a range is skipped, the 1900 serial system with its phantom 29 Feb, which the date pages and the leap-year support article describe). That is my judgement, and the one most worth a second reader.
@@ -108,3 +108,47 @@ financial2-001 FVSCHEDULE, 006 RRI, 013-014 PDURATION, 020-021 ISPMT, 025-027 MI
 - 59 carry `claim: "example"`: each distribution page's example as I remember it (NORM.DIST(42,40,1.5,TRUE) = 0.9087888...), with `tol` set to the digits the page prints. Memory, not a copy: reading until someone brings the page text in. All 59 also agree, within that tol, with an independent statistics library (scipy 1.15) run on my machine, never with Gridless.
 - 3 are team (error propagation, array rule A2, argument count), with `why_team`.
 - The rest are reading: the documented definition of the distribution, value computed by that independent library.
+
+## 4 Dec: 46 promoted to example, 18 claims dropped (Mara)
+
+Each Microsoft Support page below was fetched, and the formula and result in the case
+match what the page's example table prints. `quote` holds the page's own formula and
+result (its spacing kept; `->` for the result column); `page` holds the title and URL.
+
+| Function | Page | Promoted ids |
+|---|---|---|
+| ROUND | ROUND function, support.microsoft.com | math-029..035 (7) |
+| ROUNDUP | ROUNDUP function | math-040..044 (5) |
+| ROUNDDOWN | ROUNDDOWN function | math-045..049 (5) |
+| MOD | MOD function | math-050..053 (4) |
+| QUOTIENT | QUOTIENT function | math-068, math-069, math-070 (3) |
+| GCD | GCD function | math-096..099 (4) |
+| LCM | LCM function | math-101, math-102 (2) |
+| CEILING | CEILING function | math-104..108 (5) |
+| FLOOR | FLOOR function | math-109..113 (5) |
+| MROUND | MROUND function | math-123..126 (4) |
+| SUMIF | SUMIF function (A2:A5 property values, B2:B5 commissions) | math-127, math-128, math-129 (3) |
+| EVEN | EVEN function | math-114..117 (4) |
+| ODD | ODD function | math-118..122 (5) |
+| MID | MID function (A2="Fluid Flow") | text-021, text-022, text-023 (3) |
+| LEFT | LEFT function | text-010, text-011 (2) |
+| RIGHT | RIGHT function | text-016, text-017 (2) |
+| UPPER | UPPER function | text-027, text-028 (2) |
+| LOWER | LOWER function | text-029, text-030 (2) |
+| PROPER | PROPER function | text-032, text-033, text-034 (3) |
+| SEARCH | SEARCH function | text-054, text-055 (2) |
+
+Claims dropped (value is correct and still `reading`, but the page's example table does
+not print it; most are stated only in the page's Remarks, so they are not a copied example):
+math-054, math-055 (MOD(5,0), MOD(10,5)); text-012..015, text-020 (LEFT edge cases);
+text-018, text-019 (RIGHT); text-024, text-025, text-026 (MID); text-035 (UPPER A1);
+text-031 (LOWER of a number); text-056..059 (SEARCH wildcards / not-found);
+math-071 (QUOTIENT(1,0)); math-100 (GCD(-1,2)); math-103 (LCM(-1,2)); math-130 (SUMIF "<0").
+FACT/COMBIN/PERMUT (math-086..095) left for the next researcher: the FACT Support page URL I
+had 404s; find the live page and bring its table in.
+
+Not done, for the next researcher: FIND (text-047..053) — its Microsoft page is retired
+("This article has been retired"), so the printed examples could not be fetched; left as
+`reading` with the claim kept. Still claimed and unfetched: datetime (19), financial (32),
+financial2 (18), distributions (59), arrays (9), context (5), lookup (4), statistics (9),
+numfmt (13), logical (1), and the rest of math/text. 240 claims remain.
