@@ -330,3 +330,5 @@ def intercept(ys, xs):
 
 # Probability distributions, PERCENTILE.EXC, QUARTILE.EXC, RANK.AVG, SKEW, KURT
 from gridless.functions import distributions  # noqa: E402,F401  (registers them)
+# LINEST, LOGEST, TREND, FORECAST, RSQ, STEYX, COVARIANCE.*, T.TEST, CHISQ.TEST
+from gridless.functions import regression  # noqa: E402,F401  (registers them)

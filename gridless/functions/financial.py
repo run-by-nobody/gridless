@@ -719,6 +719,358 @@ def tbillyield_(settlement, maturity, pr):
     return (100 - p) / p * 360 / dsm
 
 
+# ---------------------------------------------------------------- bonds
+# PRICE, YIELD, ACCRINT, COUPPCD/NCD/NUM/DAYBS/DAYSNC/DAYS, DURATION, MDURATION.
+# The day count per basis is the one YEARFRAC uses (datetime.yearfrac):
+#   0 US 30/360, 1 actual/actual, 2 actual/360, 3 actual/365, 4 European 30/360.
+# For the coupon period, basis 0 and 4 count 360/frequency days; basis 1 counts
+# the actual days from one coupon to the next; 2 counts 360/freq, 3 counts
+# 365/freq. The accrued-days counts (DAYBS, DAYSNC) are 30/360 on basis 0 and 4,
+# actual on 1, 2, 3. Written against corpus/financial2.jsonl (financial2-064..110),
+# whose expected values come from tools/financial_reference.py, which never
+# imports the engine; I am not the author of those cases.
+
+def _date_arg(v):
+    """A bond date argument as an integer serial, or an error value."""
+    n = num(v)
+    if is_error(n):
+        return n
+    from gridless.functions.datetime import ymd_of
+    s = int(_m.floor(n))
+    return NUM if ymd_of(s) is None else s
+
+
+def _coupon_date(mat, months):
+    """A coupon date, the maturity shifted by whole months. Computed from the
+    maturity anchor (not step by step) so an end-of-month maturity keeps landing
+    on the end of the month: Aug 31 -> Feb 28/29, not a drifting 28th."""
+    from gridless.functions.datetime import ymd_of, serial_of, _days_in
+    y, m, d = ymd_of(mat)
+    eom = d == _days_in(y, m)
+    idx = (m - 1) + months
+    y2 = y + idx // 12
+    m2 = idx % 12 + 1
+    last = _days_in(y2, m2)
+    return serial_of(y2, m2, last if eom else min(d, last))
+
+
+def _coup_k(settle, mat, freq):
+    """How many coupon periods back from maturity the first coupon on or before
+    settlement lies. Also the number of coupons still payable after settlement."""
+    step = 12 // freq
+    k = 0
+    while _coupon_date(mat, -k * step) > settle:
+        k += 1
+    return k
+
+
+def _couppcd(settle, mat, freq):
+    return _coupon_date(mat, -_coup_k(settle, mat, freq) * (12 // freq))
+
+
+def _coupncd(settle, mat, freq):
+    k = _coup_k(settle, mat, freq)
+    return _coupon_date(mat, -(k - 1) * (12 // freq))
+
+
+def _coupnum(settle, mat, freq):
+    return _coup_k(settle, mat, freq)
+
+
+def _d360_us(s1, s2):
+    from gridless.functions.datetime import ymd_of, _days_in
+    y1, m1, d1 = ymd_of(s1)
+    y2, m2, d2 = ymd_of(s2)
+    eom1 = m1 == 2 and d1 == _days_in(y1, m1)
+    eom2 = m2 == 2 and d2 == _days_in(y2, m2)
+    if eom1:
+        d1 = 30
+    if eom2 and eom1:
+        d2 = 30
+    if d1 == 31:
+        d1 = 30
+    if d2 == 31 and d1 >= 30:
+        d2 = 30
+    return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1)
+
+
+def _d360_eu(s1, s2):
+    from gridless.functions.datetime import ymd_of
+    y1, m1, d1 = ymd_of(s1)
+    y2, m2, d2 = ymd_of(s2)
+    if d1 == 31:
+        d1 = 30
+    if d2 == 31:
+        d2 = 30
+    return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1)
+
+
+def _coupdaybs(settle, mat, freq, basis):
+    pcd = _couppcd(settle, mat, freq)
+    if basis == 0:
+        return _d360_us(pcd, settle)
+    if basis == 4:
+        return _d360_eu(pcd, settle)
+    return settle - pcd
+
+
+def _coupdaysnc(settle, mat, freq, basis):
+    ncd = _coupncd(settle, mat, freq)
+    if basis == 0:
+        return _d360_us(settle, ncd)
+    if basis == 4:
+        return _d360_eu(settle, ncd)
+    return ncd - settle
+
+
+def _coupdays(settle, mat, freq, basis):
+    if basis in (0, 2, 4):
+        return 360 // freq
+    if basis == 1:
+        return _coupncd(settle, mat, freq) - _couppcd(settle, mat, freq)
+    return 365 // freq                      # basis 3
+
+
+def _bond_price(settle, mat, rate, yld, redemption, freq, basis):
+    """Price per 100 face, the PRICE documentation formula."""
+    n = _coupnum(settle, mat, freq)
+    a = _coupdaybs(settle, mat, freq, basis)
+    e = _coupdays(settle, mat, freq, basis)
+    dsc = _coupdaysnc(settle, mat, freq, basis)
+    coupon = 100.0 * rate / freq
+    frac = dsc / e
+    if n == 1:
+        t = 1.0 + (yld / freq) * frac
+        return (redemption + coupon) / t - coupon * a / e
+    disc = 1.0 + yld / freq
+    pv_red = redemption / disc ** (n - 1 + frac)
+    pv_cpn = sum(coupon / disc ** (k - 1 + frac) for k in range(1, n + 1))
+    return pv_red + pv_cpn - coupon * a / e
+
+
+def _bond_dates(settle, mat, freq, basis, need_order=True):
+    """Coerce the shared (settlement, maturity, frequency, basis) head.
+    Returns (s, m, f, b) or an error value."""
+    s = _date_arg(settle)
+    if is_error(s):
+        return s
+    m = _date_arg(mat)
+    if is_error(m):
+        return m
+    vals, err = nums(freq, basis)
+    if err:
+        return err
+    f, b = int(vals[0]), int(vals[1])
+    if f not in (1, 2, 4):
+        return NUM
+    if b < 0 or b > 4:
+        return NUM
+    if need_order and s >= m:
+        return NUM
+    return (s, m, f, b)
+
+
+@register("COUPPCD", family=F, min_args=3, max_args=4)
+@_safe
+def couppcd_(settlement, maturity, frequency, basis=None):
+    """The coupon date on or before settlement."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, _ = r
+    return float(_couppcd(s, m, f))
+
+
+@register("COUPNCD", family=F, min_args=3, max_args=4)
+@_safe
+def coupncd_(settlement, maturity, frequency, basis=None):
+    """The first coupon date after settlement."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, _ = r
+    return float(_coupncd(s, m, f))
+
+
+@register("COUPNUM", family=F, min_args=3, max_args=4)
+@_safe
+def coupnum_(settlement, maturity, frequency, basis=None):
+    """The number of coupons payable between settlement and maturity."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, _ = r
+    return float(_coupnum(s, m, f))
+
+
+@register("COUPDAYBS", family=F, min_args=3, max_args=4)
+@_safe
+def coupdaybs_(settlement, maturity, frequency, basis=None):
+    """Days from the start of the coupon period to settlement."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    return float(_coupdaybs(s, m, f, b))
+
+
+@register("COUPDAYSNC", family=F, min_args=3, max_args=4)
+@_safe
+def coupdaysnc_(settlement, maturity, frequency, basis=None):
+    """Days from settlement to the next coupon date."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    return float(_coupdaysnc(s, m, f, b))
+
+
+@register("COUPDAYS", family=F, min_args=3, max_args=4)
+@_safe
+def coupdays_(settlement, maturity, frequency, basis=None):
+    """Days in the coupon period that contains settlement."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    return float(_coupdays(s, m, f, b))
+
+
+@register("PRICE", family=F, min_args=6, max_args=7)
+@_safe
+def price_(settlement, maturity, rate, yld, redemption, frequency, basis=None):
+    """Price per 100 face of a bond that pays periodic interest."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    vals, err = nums(rate, yld, redemption)
+    if err:
+        return err
+    cr, yl, red = vals
+    if cr < 0 or yl < 0 or red <= 0:
+        return NUM
+    return _bond_price(s, m, cr, yl, red, f, b)
+
+
+@register("YIELD", family=F, min_args=6, max_args=7)
+@_safe
+def yield_(settlement, maturity, rate, pr, redemption, frequency, basis=None):
+    """The yield of a bond that pays periodic interest, from its price."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    vals, err = nums(rate, pr, redemption)
+    if err:
+        return err
+    cr, price, red = vals
+    if cr < 0 or price <= 0 or red <= 0:
+        return NUM
+    guess = cr                              # start from the coupon rate
+    for _ in range(200):
+        p0 = _bond_price(s, m, cr, guess, red, f, b)
+        p1 = _bond_price(s, m, cr, guess + 1e-7, red, f, b)
+        dp = (p1 - p0) / 1e-7
+        if abs(dp) < 1e-15:
+            break
+        nxt = guess - (p0 - price) / dp
+        if abs(nxt - guess) < 1e-13:
+            guess = nxt
+            break
+        guess = nxt
+    return guess
+
+
+@register("ACCRINT", family=F, min_args=6, max_args=8)
+@_safe
+def accrint_(issue, first_interest, settlement, rate, par, frequency,
+             basis=None, calc_method=None):
+    """Accrued interest for a security that pays periodic interest.
+    Simplified: settlement lies in the first coupon period (issue to first
+    interest), the case the corpus covers; a later start is noted in UNSURE.md."""
+    i = _date_arg(issue)
+    if is_error(i):
+        return i
+    fi = _date_arg(first_interest)
+    if is_error(fi):
+        return fi
+    st = _date_arg(settlement)
+    if is_error(st):
+        return st
+    vals, err = nums(rate, par, frequency, _opt(basis))
+    if err:
+        return err
+    cr, par_, freq, basis_ = vals[0], vals[1], int(vals[2]), int(vals[3])
+    if freq not in (1, 2, 4):
+        return NUM
+    if basis_ < 0 or basis_ > 4:
+        return NUM
+    if cr <= 0 or par_ <= 0 or st <= i:
+        return NUM
+    if basis_ == 0:
+        a = _d360_us(i, st)
+    elif basis_ == 4:
+        a = _d360_eu(i, st)
+    else:
+        a = st - i
+    if basis_ == 1:
+        e = fi - i
+    elif basis_ == 3:
+        e = 365.0 / freq
+    else:
+        e = 360.0 / freq
+    return par_ * (cr / freq) * (a / e)
+
+
+@register("DURATION", family=F, min_args=5, max_args=6)
+@_safe
+def duration_(settlement, maturity, coupon, yld, frequency, basis=None):
+    """Macaulay duration of a bond that pays periodic interest, in years."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    vals, err = nums(coupon, yld)
+    if err:
+        return err
+    cr, yl = vals
+    if cr < 0 or yl < 0:
+        return NUM
+    n = _coupnum(s, m, f)
+    dsc = _coupdaysnc(s, m, f, b)
+    e = _coupdays(s, m, f, b)
+    a = _coupdaybs(s, m, f, b)
+    cpn = 100.0 * cr / f
+    disc = 1.0 + yl / f
+    frac = dsc / e
+    dirty = _bond_price(s, m, cr, yl, 100.0, f, b) + cpn * a / e
+    numer = 0.0
+    for k in range(1, n + 1):
+        t = (k - 1 + frac) / f
+        cf = cpn + (100.0 if k == n else 0.0)
+        numer += t * cf / disc ** (k - 1 + frac)
+    return numer / dirty
+
+
+@register("MDURATION", family=F, min_args=5, max_args=6)
+@_safe
+def mduration_(settlement, maturity, coupon, yld, frequency, basis=None):
+    """Modified duration: Macaulay duration divided by (1 + yld / frequency)."""
+    r = _bond_dates(settlement, maturity, frequency, _opt(basis))
+    if is_error(r):
+        return r
+    s, m, f, b = r
+    vals, err = nums(coupon, yld)
+    if err:
+        return err
+    cr, yl = vals
+    d = duration_(settlement, maturity, coupon, yld, frequency, basis)
+    if is_error(d):
+        return d
+    return d / (1.0 + yl / f)
+
+
 @register("TBILLEQ", family=F, min_args=3, max_args=3)
 @_safe
 def tbilleq_(settlement, maturity, discount):

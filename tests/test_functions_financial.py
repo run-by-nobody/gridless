@@ -400,5 +400,84 @@ class TheRest(unittest.TestCase):
         self.assertAlmostEqual(a, b, places=3)
 
 
+class Bonds(unittest.TestCase):
+    """Dates are serials (call DATE); every value is either the documented
+    example, an identity that must hold, or a hand check."""
+
+    def D(self, y, m, d):
+        return call("DATE", y, m, d)
+
+    def test_price_documented_example(self):
+        # PRICE page: 15-Feb-2008 settle, 15-Nov-2017 maturity, 5.75% coupon,
+        # 6.5% yield, 100 redemption, semiannual, basis 0 -> 94.63436.
+        s, m = self.D(2008, 2, 15), self.D(2017, 11, 15)
+        self.assertAlmostEqual(call("PRICE", s, m, 0.0575, 0.065, 100, 2, 0),
+                               94.63436162132213, places=6)
+
+    def test_yield_inverts_price(self):
+        # YIELD of the price PRICE gave must return the 6.5% we put in.
+        s, m = self.D(2008, 2, 15), self.D(2017, 11, 15)
+        p = call("PRICE", s, m, 0.0575, 0.065, 100, 2, 0)
+        self.assertAlmostEqual(call("YIELD", s, m, 0.0575, p, 100, 2, 0), 0.065,
+                               places=7)
+
+    def test_duration_and_mduration_documented(self):
+        # DURATION page example: 1-Jan-2008 to 1-Jan-2016, 8% coupon, 9% yield,
+        # semiannual, basis 1 -> 5.99377; MDURATION = that / (1 + 0.09/2).
+        s, m = self.D(2008, 1, 1), self.D(2016, 1, 1)
+        dur = call("DURATION", s, m, 0.08, 0.09, 2, 1)
+        self.assertAlmostEqual(dur, 5.993774955545185, places=6)
+        self.assertAlmostEqual(call("MDURATION", s, m, 0.08, 0.09, 2, 1),
+                               dur / (1 + 0.09 / 2), places=9)
+
+    def test_accrint_documented_example(self):
+        # ACCRINT page: issue 1-Mar, first interest 31-Aug, settle 1-May, 10%,
+        # 1000 par, semiannual, basis 0 -> 16.666667 (a third of a 50 coupon).
+        i, f, s = self.D(2008, 3, 1), self.D(2008, 8, 31), self.D(2008, 5, 1)
+        self.assertAlmostEqual(call("ACCRINT", i, f, s, 0.10, 1000, 2, 0),
+                               1000 * 0.05 / 3, places=6)
+
+    def test_coupon_days_add_up_on_every_basis(self):
+        # COUPDAYBS + COUPDAYSNC = COUPDAYS. Holds on bases 0, 1, 3, 4; basis 2
+        # (actual/360) counts the ends actual but reports COUPDAYS as 360/freq,
+        # so it is left out, as Excel does and as the corpus (107-110) tests.
+        s, m = self.D(2008, 2, 15), self.D(2017, 11, 15)
+        for b in (0, 1, 3, 4):
+            bs = call("COUPDAYBS", s, m, 2, b)
+            nc = call("COUPDAYSNC", s, m, 2, b)
+            self.assertAlmostEqual(bs + nc, call("COUPDAYS", s, m, 2, b),
+                                   msg="basis %d" % b)
+
+    def test_coupon_counts_agree_with_yearfrac(self):
+        # The done-criterion: the coupon day count is YEARFRAC's day count.
+        # Basis 0 and 4 are 30/360, so COUPDAYBS = YEARFRAC(pcd, settle) * 360.
+        s, m = self.D(2008, 2, 15), self.D(2017, 11, 15)
+        for b in (0, 4):
+            pcd = call("COUPPCD", s, m, 2, b)
+            self.assertAlmostEqual(call("COUPDAYBS", s, m, 2, b),
+                                   call("YEARFRAC", pcd, s, b) * 360, places=6,
+                                   msg="basis %d" % b)
+        # Basis 1/2/3 count actual days: COUPDAYBS = settle - pcd.
+        for b in (1, 2, 3):
+            pcd = call("COUPPCD", s, m, 2, b)
+            self.assertAlmostEqual(call("COUPDAYBS", s, m, 2, b), s - pcd,
+                                   msg="basis %d" % b)
+
+    def test_end_of_month_maturity_keeps_end_of_month(self):
+        # Maturity 31-Aug: coupons fall on the last day of Feb/Aug, not a
+        # drifting 28th. Settle on leap 29-Feb-2008 -> previous coupon is that day.
+        s, m = self.D(2008, 2, 29), self.D(2010, 8, 31)
+        self.assertEqual(call("COUPPCD", s, m, 2, 0), self.D(2008, 2, 29))
+        self.assertEqual(call("COUPNCD", s, m, 2, 0), self.D(2008, 8, 31))
+
+    def test_bad_arguments(self):
+        s, m = self.D(2008, 2, 15), self.D(2017, 11, 15)
+        self.assertIs(call("PRICE", m, s, 0.0575, 0.065, 100, 2, 0), NUM)   # settle>maturity
+        self.assertIs(call("PRICE", s, m, 0.0575, 0.065, 100, 3, 0), NUM)   # freq not 1/2/4
+        self.assertIs(call("PRICE", s, m, 0.0575, 0.065, 100, 2, 5), NUM)   # basis out of 0-4
+        self.assertIs(call("PRICE", s, m, -0.01, 0.065, 100, 2, 0), NUM)    # negative coupon
+        self.assertIs(call("COUPNUM", "bad", m, 2, 0), VALUE)               # not a date
+
+
 if __name__ == "__main__":
     unittest.main()

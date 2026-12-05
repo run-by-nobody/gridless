@@ -1,2 +1,7 @@
 .pytest_cache/
 __pycache__/
+fetch_examples.py
+irr_page.html
+promote_all.py
+promote_financial.py
+promote_financial2.py
