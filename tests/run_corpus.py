@@ -100,6 +100,95 @@ def run_all(families=None):
     return sum(results), len(cases), by_authority(cases, results)
 
 
+def coverage(cases):
+    """Which registered functions have no corpus case.  -> (registered_names, untested_sorted).
+
+    A function is "tested" when its name is called (NAME( ) in any formula, step or cell text
+    of the corpus.  An unimplemented function has no entry in REGISTRY, so it is not counted here.
+    """
+    import re
+    try:
+        from gridless.functions import REGISTRY
+    except Exception:
+        return set(), []
+    blobs = []
+    for c in cases:
+        blobs.append(c.get("formula", "") or "")
+        for v in (c.get("cells") or {}).values():
+            if isinstance(v, str):
+                blobs.append(v)
+            elif isinstance(v, dict) and "text" in v:
+                blobs.append(v["text"])
+        for st in c.get("steps") or []:
+            blobs.append(st.get("formula", "") or "")
+    blob = "\n".join(blobs).upper()
+    called = set(m.group(1) for m in re.finditer(r"([A-Z][A-Z0-9_.]*)\s*\(", blob))
+    names = {name.upper() for name in REGISTRY}
+    return names, sorted(names - called)
+
+
+def write_report(path, cases, results, fails):
+    """docs/CONFORMANCE.md: score and authority split per family, coverage, the failing ids."""
+    fam = {}
+    for c, ok in zip(cases, results):
+        f = fam.setdefault(c["family"], {name: [0, 0] for name, _ in AUTHORITIES})
+        a = f[authority(c)]
+        a[1] += 1
+        a[0] += 1 if ok else 0
+    passed, total = sum(results), len(cases)
+    names, untested = coverage(cases)
+    lines = []
+    lines.append("# Gridless conformance report\n")
+    lines.append("Written by `python tests/run_corpus.py --report`. Every number below was obtained by "
+                 "running `corpus/*.jsonl` through the engine on the machine that built this file. "
+                 "Nobody here has run Excel: the expected results come from the published documentation "
+                 "and from `docs/DESIGN.md`. **`file` authority is 0** -- not one case has been checked "
+                 "against a value saved by a real spreadsheet. See `corpus/AUTHORITY.md` for what each "
+                 "authority means.\n")
+    lines.append("## Score by family\n")
+    lines.append("Each cell is the number of cases of that authority in the family "
+                 "(`example` copied from a page, `reading` our reading of a page, `team` a rule only we "
+                 "wrote, `file` saved by a real spreadsheet).\n")
+    lines.append("| Family | Pass | Cases | % | example | reading | team | file |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for name in sorted(fam):
+        f = fam[name]
+        p = sum(f[a][0] for a, _ in AUTHORITIES)
+        t = sum(f[a][1] for a, _ in AUTHORITIES)
+        lines.append("| %s | %d | %d | %d%% | %d | %d | %d | %d |" % (
+            name, p, t, 100 * p // t if t else 0,
+            f["example"][1], f["reading"][1] + f["documentation, unsorted"][1], f["team"][1], f["file"][1]))
+    auth = by_authority(cases, results)
+    lines.append("| **all** | **%d** | **%d** | **%d%%** | **%d** | **%d** | **%d** | **%d** |\n" % (
+        passed, total, 100 * passed // total if total else 0,
+        auth["example"][1], auth["reading"][1] + auth["documentation, unsorted"][1],
+        auth["team"][1], auth["file"][1]))
+    lines.append("**%d of %d %s.**\n" % (passed, total, LABEL))
+    lines.append("## Function coverage\n")
+    if names:
+        tested = len(names) - len(untested)
+        lines.append("%d of %d registered functions have at least one corpus case." % (tested, len(names)))
+        if untested:
+            lines.append("\nNo case yet (a blank in the exam, not a failure):\n")
+            lines.append(", ".join(untested) + "\n")
+        else:
+            lines.append(" None is left untested.\n")
+    else:
+        lines.append("The engine could not be imported, so coverage is unknown.\n")
+    lines.append("## Failing cases\n")
+    if fails:
+        lines.append("| Id | Formula | Expected | Got |")
+        lines.append("|---|---|---|---|")
+        for fid, formula, exp, got in fails:
+            lines.append("| %s | `%s` | %s | %s |" % (fid, formula.replace("|", "\\|"),
+                                                       str(exp).replace("|", "\\|"), str(got).replace("|", "\\|")))
+        lines.append("")
+    else:
+        lines.append("None: every case gives the documented result.\n")
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines))
+
+
 def show(v):
     """A short text for a value of the engine or of the corpus."""
     if isinstance(v, dict):
@@ -204,15 +293,25 @@ def run_case(c):
 def main(argv):
     quiet = "--quiet" in argv
     board = None
+    report = None
     args = [a for a in argv if a != "--quiet"]
     if "--scoreboard" in args:
         i = args.index("--scoreboard")
         board = args[i + 1]
         del args[i:i + 2]
+    if "--report" in args:
+        i = args.index("--report")
+        # an explicit path may follow (it holds a "/"); otherwise write the default
+        if i + 1 < len(args) and "/" in args[i + 1]:
+            report = args[i + 1]
+            del args[i:i + 2]
+        else:
+            report = os.path.join(ROOT, "docs", "CONFORMANCE.md")
+            del args[i:i + 1]
     cases, problems = load_cases(set(args) or None)
     for p in problems:
         print("CORPUS PROBLEM | " + p)
-    fam, passed, skipped, results = {}, 0, 0, []
+    fam, passed, skipped, results, fails = {}, 0, 0, [], []
     for c in cases:
         f = fam.setdefault(c["family"], [0, 0])
         f[1] += 1
@@ -221,14 +320,17 @@ def main(argv):
             if not quiet:
                 print("%s | %s | waiting for %s" % (c["id"], c["formula"], c["skip"]))
             results.append(False)
+            fails.append((c["id"], c["formula"], show(c["expect"]), "waiting for " + c["skip"]))
             continue
         ok, exp, got = run_case(c)
         results.append(ok)
         if ok:
             passed += 1
             f[0] += 1
-        elif not quiet:
-            print("%s | %s | expected %s | got %s" % (c["id"], c["formula"], exp, got))
+        else:
+            fails.append((c["id"], c["formula"], exp, got))
+            if not quiet:
+                print("%s | %s | expected %s | got %s" % (c["id"], c["formula"], exp, got))
     print()
     for name in sorted(fam):
         print("%-12s %4d of %4d" % (name, fam[name][0], fam[name][1]))
@@ -252,6 +354,9 @@ def main(argv):
                 fh.write("| %s | %d | %d | %d%% |\n" % (name, p, t, 100 * p // t if t else 0))
             fh.write("| **all** | **%d** | **%d** | **%d%%** |\n\n" % (passed, len(cases), 100 * passed // len(cases) if cases else 0))
             fh.write("**%s**\n" % last)
+    if report:
+        write_report(report, cases, results, fails)
+        print("wrote %s" % report)
     print(last)
     return 0
 

@@ -9,17 +9,17 @@ A function that is not implemented yet counts as a failed case.
 |---|---:|---:|---:|
 | arrays | 167 | 167 | 100% |
 | context | 136 | 136 | 100% |
-| datetime | 206 | 206 | 100% |
+| datetime | 212 | 212 | 100% |
 | errors | 92 | 92 | 100% |
 | financial | 279 | 279 | 100% |
 | information | 67 | 67 | 100% |
 | logical | 81 | 81 | 100% |
-| lookup | 69 | 69 | 100% |
-| math | 159 | 159 | 100% |
+| lookup | 74 | 74 | 100% |
+| math | 173 | 173 | 100% |
 | operators | 225 | 225 | 100% |
 | references | 74 | 74 | 100% |
-| statistics | 370 | 370 | 100% |
-| text | 328 | 328 | 100% |
-| **all** | **2253** | **2253** | **100%** |
+| statistics | 383 | 383 | 100% |
+| text | 337 | 337 | 100% |
+| **all** | **2300** | **2300** | **100%** |
 
-**2253 of 2253 formula cases give the documented result**
+**2300 of 2300 formula cases give the documented result**

@@ -152,3 +152,27 @@ Not done, for the next researcher: FIND (text-047..053) — its Microsoft page i
 `reading` with the claim kept. Still claimed and unfetched: datetime (19), financial (32),
 financial2 (18), distributions (59), arrays (9), context (5), lookup (4), statistics (9),
 numfmt (13), logical (1), and the rest of math/text. 240 claims remain.
+
+## 6 Dec: regression family, 5 promoted to example, 1 claim dropped (Mara)
+
+The regression cases (Oto, 5 Dec) carried 6 `claim: "example"` tags; Oto and Priya asked which
+were real. I fetched each Microsoft Support page and matched the printed example to our case,
+and I re-derived each value with an engine-free script (not gridless). 5 match the page exactly
+and are now `example`, each with `quote` (formula and result as printed) and `page` (URL):
+
+| Id | Function | Printed quote | Page |
+|---|---|---|---|
+| regression-001 | FORECAST.LINEAR | =FORECAST.LINEAR(30,A2:A6,B2:B6) = 10.607253 | forecast-and-forecast-linear-functions-50ca49c9 |
+| regression-003 | RSQ | =RSQ(A3:A9, B3:B9) = 0.05795 | rsq-function-d7161715 |
+| regression-004 | STEYX | =STEYX(A3:A9,B3:B9) = 3.305719 | steyx-function-6ce74b2c |
+| regression-005 | COVARIANCE.P | =COVARIANCE.P(A2:A6, B2:B6) = 5.2 | covariance-p-function-6f0e1e6d |
+| regression-015 | T.TEST | =T.TEST(A2:A10,B2:B10,2,1) = 0.196016 | t-test-function-d4e08ec3 |
+
+RSQ prints 0.05795 (5 figures); our stored value 0.05795019 rounds to it, so the quote is the
+page's text and the case value is consistent with it.
+
+Claim dropped (stays `reading`): **regression-006** (COVARIANCE.S). Our case reuses the
+COVARIANCE.P data and expects 6.5, but the Microsoft COVARIANCE.S page example prints a
+different dataset (`=COVARIANCE.S({2,4,8},{5,11,12}) = 9.666666667`). The value 6.5 is correct
+(I re-derived it), but the page does not print it, so it is our reading, not a copied example.
+example 127 -> 132, reading 1640 -> 1635, total unchanged (2253 of 2253).
