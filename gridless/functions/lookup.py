@@ -259,9 +259,12 @@ def index(rng, row, column=None):
         r = 1
     if c == 0:
         c = 1
-    if r - 1 < len(g) and c - 1 < len(g[r - 1]):
-        return g[r - 1][c - 1]
-    return BLANK
+    val = g[r - 1][c - 1] if (r - 1 < len(g) and c - 1 < len(g[r - 1])) else BLANK
+    if isinstance(rng, RangeValue) and rng.row is not None:
+        # INDEX of a reference answers the reference of that one cell (ROW(INDEX(B2:B9,3)) = 4);
+        # where a value is wanted, a one-cell reference shows its value
+        return RangeValue([[val]], sheet=rng.sheet, row=rng.row + r - 1, col=rng.col + c - 1)
+    return val
 
 
 @register("CHOOSE", family=F, min_args=2, lazy=True)

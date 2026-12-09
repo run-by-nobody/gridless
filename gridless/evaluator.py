@@ -128,6 +128,8 @@ def _ev(node, ctx):
             return REF
         r1, c1, r2, c2 = _corners(node)
         return ctx.workbook._range(sh, r1, c1, r2, c2)
+    if kind == "span":
+        return _span(node, ctx)
     if kind == "un":
         v = _ev(node[2], ctx)
         if is_array(v):
@@ -145,6 +147,25 @@ def _ev(node, ctx):
     if kind == "name":
         return NAME
     raise ValueError("unknown node %r" % (kind,))
+
+
+def _span(node, ctx):
+    """A1:INDEX(...): the rectangle from the cell to the bottom right of the
+    reference the function answers.  The area is found at run time, as INDIRECT's
+    is, so it is a precedent that follows the cells it covers."""
+    sh = ctx._find(node[1])
+    if sh is None:
+        return REF
+    end = _argument(node[3], ctx, True)
+    if isinstance(end, ErrorValue):
+        return end
+    if not (isinstance(end, RangeValue) and end.row is not None):
+        return VALUE            # the function answers a value, not a reference
+    if (end.sheet or "").lower() != sh.name.lower():
+        return VALUE
+    r1, c1 = node[2][0], node[2][1]
+    r2, c2 = end.row + end.nrows - 1, end.col + end.ncols - 1
+    return ctx.range(min(r1, r2), min(c1, c2), max(r1, r2), max(c1, c2), sh.name)
 
 
 def _unary(op, x):

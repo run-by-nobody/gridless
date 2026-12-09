@@ -10,6 +10,8 @@ A node is a plain tuple, first item its kind:
   ("ref", sheet_or_None, (row, col, abs_row, abs_col))
   ("range", sheet_or_None, corner, corner)   a corner is (row, col, abs_row, abs_col);
         row is None for whole columns (A:C), col is None for whole rows (1:3)
+  ("span", sheet_or_None, corner, call)      A1:INDEX(...): from a cell to the reference
+        a function answers, known only when the formula is evaluated
   ("un", "-", x)  ("pct", x)  ("bin", op, left, right)
   ("call", "NAME", [args])  ("missing",) for an empty argument: IF(A1,,2)
   ("array", RangeValue)   {1,2;3,4}
@@ -166,6 +168,8 @@ class _Parser(object):
             if nxt[0] == "ERR":
                 self.next()
                 return ("err", nxt[1])
+            if nxt[0] == "FUNC":        # A1:INDEX(A:A,3): the end is what a function answers
+                return ("span", sheet, t[1], self.primary())
             end = self.expect("CELL")
             return ("range", sheet, t[1], end[1])
         return ("ref", sheet, t[1])
@@ -238,6 +242,8 @@ def _fmt(node, level):
         return (quote_sheet(node[1]) + "!" if node[1] else "") + _corner(node[2])
     if kind == "range":
         return (quote_sheet(node[1]) + "!" if node[1] else "") + _corner(node[2]) + ":" + _corner(node[3])
+    if kind == "span":
+        return (quote_sheet(node[1]) + "!" if node[1] else "") + _corner(node[2]) + ":" + _fmt(node[3], 0)
     if kind == "call":
         return node[1] + "(" + ",".join(_fmt(a, 0) for a in node[2]) + ")"
     if kind == "array":

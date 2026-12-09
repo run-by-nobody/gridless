@@ -310,5 +310,47 @@ class RecalculationTest(unittest.TestCase):
         self.assertEqual(wb.get("D1"), "B1")
 
 
+class RunTimeRangeTest(unittest.TestCase):
+    """A1:INDEX(...) builds the range when the formula runs; INDEX answers a reference."""
+
+    def test_a_range_ending_in_index(self):
+        self.assertEqual(evaluate("=SUM(A1:INDEX(A:A,3))", FRUIT), 6.0)
+        self.assertEqual(evaluate("=SUM(A2:INDEX(A:A,4))", FRUIT), 9.0)
+
+    def test_index_of_a_reference_answers_a_reference(self):
+        self.assertEqual(evaluate("=ROW(INDEX(B2:B9,3))", FRUIT), 4.0)
+        self.assertEqual(evaluate("=COLUMN(INDEX(B2:C4,2,2))", FRUIT), 3.0)
+        self.assertEqual(evaluate("=INDEX(B2:B9,3)", FRUIT), "date")
+        self.assertEqual(evaluate("=INDEX(A1:A4,2)+1", FRUIT), 3.0)
+
+    def test_index_of_a_value_is_not_a_reference(self):
+        self.assertEqual(evaluate("=INDEX({1,2;3,4},2,2)", {}), 4.0)
+        self.assertIs(evaluate("=A1:INDEX({1,2},1,2)", FRUIT), VALUE)
+
+    def test_out_of_the_range_is_ref(self):
+        self.assertIs(evaluate("=SUM(A1:INDEX(A1:A4,9))", FRUIT), REF)
+
+    def test_the_range_follows_the_cells_it_covers(self):
+        wb = Workbook({"A1": 1, "A2": 2, "A3": 3, "A4": 4, "C1": "=SUM(A1:INDEX(A:A,3))"})
+        self.assertEqual(wb.get("C1"), 6.0)
+        wb.set("A3", 30)
+        self.assertEqual(wb.get("C1"), 33.0)
+        wb.set("A5", 500)                            # below the end: not in the range
+        self.assertEqual(wb.get("C1"), 33.0)
+        wb.set("A4", 40)                             # A4 is below the end, A1:A3: not read
+        self.assertEqual(wb.get("C1"), 33.0)
+
+    def test_the_end_moves_with_a_cell(self):
+        wb = Workbook({"A1": 1, "A2": 2, "A3": 3, "A4": 4, "B1": 2, "C1": "=SUM(A1:INDEX(A1:A4,B1))"})
+        self.assertEqual(wb.get("C1"), 3.0)
+        wb.set("B1", 4)
+        self.assertEqual(wb.get("C1"), 10.0)
+
+    def test_the_formula_text_comes_back_unchanged(self):
+        from gridless.parser import parse, to_formula
+        for f in ("=SUM(A1:INDEX(A:A,3))", "=ROW(INDEX(B2:B9,3))", "=SUM($A$1:INDEX(A:A,$B$1))"):
+            self.assertEqual(to_formula(parse(f)), f)
+
+
 if __name__ == "__main__":
     unittest.main()

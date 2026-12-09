@@ -81,6 +81,10 @@ def _precedents(tree, home):
             cells.add(((n[1].lower() if n[1] else home), n[2][0], n[2][1]))
         elif kind == "range":
             areas.append(((n[1].lower() if n[1] else home),) + _corners(n))
+        elif kind == "span":
+            # the start cell is static; the area up to the end is found at run time
+            cells.add(((n[1].lower() if n[1] else home), n[2][0], n[2][1]))
+            stack.append(n[3])
         elif kind == "bin":
             stack.append(n[2])
             stack.append(n[3])
