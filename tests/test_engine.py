@@ -413,5 +413,65 @@ class WorkbookTest(unittest.TestCase):
         self.assertEqual(display(gridless.evaluate("=1/3")), "0.333333333333333")
 
 
+class RangeIndexTest(unittest.TestCase):
+    """The index of ranges by bands of rows: who depends on a changed cell."""
+
+    def test_a_change_reaches_only_the_formulas_that_read_the_cell(self):
+        wb = Workbook()
+        for r in range(1, 601):
+            wb.set("A%d" % r, r)
+        for i in range(60):                       # 60 formulas, each over its own ten rows
+            wb.set("C%d" % (i + 1), "=ZZSUM(A%d:A%d)" % (i * 10 + 1, i * 10 + 10))
+        wb.recalculate()
+        wb.set("A205", 0)
+        stale = sorted(k[1] for k in [("sheet1", r, 3) for r in range(1, 61)] if wb._cell(k).stale)
+        self.assertEqual(stale, [21])              # C21 reads A201:A210, and nothing else does
+        self.assertEqual(wb.get("C21"), sum(range(201, 211)) - 205)
+
+    def test_one_cell_asks_its_band_not_the_whole_sheet(self):
+        wb = Workbook()
+        for i in range(400):
+            wb.set("C%d" % (i + 1), "=ZZSUM(A%d:A%d)" % (i * 5 + 1, i * 5 + 5))
+        asked = len(wb._bands["sheet1"].get(1000 // 128, ()))
+        self.assertLess(asked, 40)                 # 400 formulas on the sheet, a few dozen in one band
+        self.assertEqual(sorted(wb._dependents(("sheet1", 1000, 1))), [("sheet1", 200, 3)])
+
+    def test_a_whole_column_is_always_asked(self):
+        wb = Workbook({"A1": 1, "A5000": 2, "B1": "=ZZSUM(A:A)"})
+        self.assertEqual(wb.get("B1"), 3)
+        wb.set("A90000", 10)
+        self.assertEqual(wb.get("B1"), 13)
+        wb.set("A5000", None)
+        self.assertEqual(wb.get("B1"), 11)
+
+    def test_a_formula_that_changes_leaves_nothing_behind(self):
+        wb = Workbook({"A1": 1, "A2": 2, "A300": 3, "B1": "=ZZSUM(A1:A2)"})
+        self.assertEqual(wb.get("B1"), 3)
+        wb.set("B1", "=ZZSUM(A299:A301)")
+        self.assertEqual(wb.get("B1"), 3)
+        self.assertEqual(wb._dependents(("sheet1", 1, 1)), [])
+        wb.set("B1", 7)
+        self.assertEqual(wb._bands["sheet1"].get(0, {}), {})
+        self.assertEqual(wb._bands["sheet1"].get(2, {}), {})
+
+    def test_changes_one_after_the_other_match_a_fresh_workbook(self):
+        import random
+        rng = random.Random(3)
+        cells = {"A%d" % r: r for r in range(1, 101)}
+        for i in range(20):
+            r1 = rng.randint(1, 100)
+            cells["C%d" % (i + 1)] = "=ZZSUM(A%d:A%d)" % (r1, rng.randint(r1, 100))
+        cells["D1"] = "=ZZSUM(C1:C20)"
+        wb = Workbook(dict(cells))
+        for _ in range(200):
+            wb.get("D1")
+            a = "A%d" % rng.randint(1, 100)
+            cells[a] = rng.randint(0, 50)
+            wb.set(a, cells[a])
+            fresh = Workbook(dict(cells))
+            for k in ["C%d" % (i + 1) for i in range(20)] + ["D1"]:
+                self.assertEqual(wb.get(k), fresh.get(k))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,11 @@ for the cells and ranges it mentions: its precedents.  Setting a cell marks
 everything that depends on it as stale; get() computes stale cells precedents
 first, each once, without recursion (a chain of 100,000 cells is fine).
 A loop raises CircularReference naming its cells.
+
+Finding who depends on a cell must not read every formula of the sheet: the
+ranges are indexed by bands of rows.  A range is filed under each band it
+crosses, and a changed cell asks only its own band.  A range that crosses many
+bands (a whole column) is kept apart and always asked.
 """
 from .evaluator import Context, _corners, evaluate_tree
 from .functions import REGISTRY
@@ -15,6 +20,14 @@ from .values import (BLANK, CircularReference, ErrorValue, RangeValue,
                      normalize)
 
 DEFAULT_SHEET = "Sheet1"
+BAND = 128               # rows per band of the index of ranges
+TALL = 32                # a range over more bands than this is kept apart
+
+
+def _bands(r1, r2):
+    """The bands a range of rows crosses, or None for a tall one."""
+    first, last = (r1 - 1) // BAND, (r2 - 1) // BAND
+    return None if last - first >= TALL else range(first, last + 1)
 
 
 class _Pending(BaseException):
@@ -120,6 +133,8 @@ class Workbook(object):
         self._order = []
         self._single = {}        # cell key -> set of formula keys that mention it
         self._areas = {}         # sheet key -> {formula key: [(r1, c1, r2, c2), ...]}
+        self._bands = {}         # sheet key -> {band: {formula key: how many of its ranges}}
+        self._tall = {}          # sheet key -> {formula key: how many tall ranges}
         self._volatile = set()
         self._path = []          # cells being computed, for loop detection
         self._computing = 0      # > 0 while a cell's formula is being evaluated
@@ -192,6 +207,21 @@ class Workbook(object):
     def clear(self, address, sheet=None):
         self.set_value(address, None, sheet)
 
+    def _file(self, sk, fkey, rect, n):
+        """File (n = 1) or unfile (n = -1) one range of a formula in the index."""
+        bands = _bands(rect[0], rect[2])
+        if bands is None:
+            where = [self._tall.setdefault(sk, {})]
+        else:
+            idx = self._bands.setdefault(sk, {})
+            where = [idx.setdefault(b, {}) for b in bands]
+        for d in where:
+            left = d.get(fkey, 0) + n
+            if left > 0:
+                d[fkey] = left
+            else:
+                d.pop(fkey, None)
+
     def _forget(self, key, cell):
         for k in cell.cells:
             s = self._single.get(k)
@@ -199,10 +229,11 @@ class Workbook(object):
                 s.discard(key)
                 if not s:
                     del self._single[k]
-        for a in cell.areas:
-            d = self._areas.get(a[0])
+        for sk in set(a[0] for a in cell.areas) | set(a[0] for a in cell.dareas):
+            d = self._areas.get(sk)
             if d is not None:
-                d.pop(key, None)
+                for rect in d.pop(key, ()):          # static and dynamic ranges alike
+                    self._file(sk, key, rect, -1)
         cell.cells, cell.areas = (), ()
         self._forget_dynamic(key, cell)
         self._volatile.discard(key)
@@ -221,6 +252,7 @@ class Workbook(object):
                 rects = self._areas.get(a[0], {}).get(key)
                 if rects is not None and a[1:] in rects:
                     rects.remove(a[1:])
+                    self._file(a[0], key, a[1:], -1)
                     if not rects:
                         del self._areas[a[0]][key]
             cell.dareas = ()
@@ -243,6 +275,7 @@ class Workbook(object):
                 self._single.setdefault(k, set()).add(key)
             for a in areas:
                 self._areas.setdefault(a[0], {}).setdefault(key, []).append(a[1:])
+                self._file(a[0], key, a[1:], 1)
         self._mark_dependents(key)
 
     def _remove(self, sh, row, col):
@@ -259,8 +292,10 @@ class Workbook(object):
         areas = self._areas.get(key[0])
         if areas:
             row, col = key[1], key[2]
-            for fkey, rects in areas.items():
-                for r1, c1, r2, c2 in rects:
+            near = self._bands.get(key[0], {}).get(row // BAND, ())
+            tall = self._tall.get(key[0], ())
+            for fkey in (list(near) + list(tall) if tall else near):
+                for r1, c1, r2, c2 in areas.get(fkey, ()):
                     if r1 <= row <= r2 and c1 <= col <= c2:
                         out.append(fkey)
                         break
@@ -309,6 +344,7 @@ class Workbook(object):
                     cell.dareas = []
                 cell.dareas.append(a)
                 self._areas.setdefault(sh.key, {}).setdefault(key, []).append(a[1:])
+                self._file(sh.key, key, a[1:], 1)
             if read and self._computing:
                 if sh.key == key[0] and r1 <= key[1] <= r2 and c1 <= key[2] <= c2:
                     raise self._loop(key)    # the range holds the cell that asks
