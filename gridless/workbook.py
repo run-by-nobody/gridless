@@ -292,7 +292,7 @@ class Workbook(object):
         areas = self._areas.get(key[0])
         if areas:
             row, col = key[1], key[2]
-            near = self._bands.get(key[0], {}).get(row // BAND, ())
+            near = self._bands.get(key[0], {}).get((row - 1) // BAND, ())
             tall = self._tall.get(key[0], ())
             for fkey in (list(near) + list(tall) if tall else near):
                 for r1, c1, r2, c2 in areas.get(fkey, ()):
