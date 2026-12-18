@@ -1,0 +1,28 @@
+Gridless corpus exam: 2227 of 2233 cases in 16 files, 150 per file at most.
+The answer of each case is in cell ZZ999 of the sheet named by its id.
+No answer is stored: a spreadsheet must calculate.
+
+exam_01.xlsx  arrays-001 .. arrays-m033
+exam_02.xlsx  arrays-m034 .. context-078
+exam_03.xlsx  context-079 .. datetime-092
+exam_04.xlsx  datetime-093 .. dist-042
+exam_05.xlsx  dist-043 .. dist-192
+exam_06.xlsx  dist-193 .. financial-004
+exam_07.xlsx  financial-005 .. financial-155
+exam_08.xlsx  financial-156 .. information-019
+exam_09.xlsx  information-020 .. lookup-024
+exam_10.xlsx  lookup-025 .. math-109
+exam_11.xlsx  math-110 .. numfmt-101
+exam_12.xlsx  numfmt-102 .. operators-024
+exam_13.xlsx  operators-025 .. operators-174
+exam_14.xlsx  operators-175 .. statistics-017
+exam_15.xlsx  statistics-018 .. text-067
+exam_16.xlsx  text-068 .. text-099
+
+Left out (6):
+references-067  expects a circular reference (a program warns instead of storing a value)
+references-068  expects a circular reference (a program warns instead of storing a value)
+references-069  expects a circular reference (a program warns instead of storing a value)
+references-070  expects a circular reference (a program warns instead of storing a value)
+references-071  expects a circular reference (a program warns instead of storing a value)
+references-072  expects a circular reference (a program warns instead of storing a value)
