@@ -145,8 +145,22 @@ def _ev(node, ctx):
     if kind == "missing":
         return BLANK
     if kind == "name":
-        return NAME
+        return _name(node[1], ctx)
     raise ValueError("unknown node %r" % (kind,))
+
+
+def _name(name, ctx):
+    """A defined name answers what its reference answers; an unknown name is #NAME?."""
+    if name.lower() not in ctx.workbook._names:
+        return NAME
+    return _ev(_name_tree(name, ctx), ctx)
+
+
+def _name_tree(name, ctx):
+    """The reference a defined name stands for.  The formula is marked volatile: a name
+    can be defined again at any time, so the formula is read again each recalculation."""
+    ctx.volatile = True
+    return ctx.workbook._names[name.lower()]
 
 
 def _span(node, ctx):
@@ -257,6 +271,9 @@ def _argument(node, ctx, refs, addr=False):
     A function that answers a reference of one cell (INDIRECT, OFFSET) follows
     the same rule as a written A1: its scalar, unless the caller has refs or addr."""
     kind = node[0]
+    if kind == "name" and node[1].lower() in ctx.workbook._names:
+        node = _name_tree(node[1], ctx)     # a defined name passed on is the reference it names
+        kind = node[0]
     if addr and (kind == "ref" or kind == "range"):
         sh = ctx._find(node[1])
         if sh is None:

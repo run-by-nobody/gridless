@@ -15,6 +15,7 @@ bands (a whole column) is kept apart and always asked.
 from .evaluator import Context, _corners, evaluate_tree
 from .functions import REGISTRY
 from .parser import parse
+from .tokenizer import tokenize
 from .refs import MAX_COL, MAX_ROW, format_address, parse_address
 from .values import (BLANK, CircularReference, ErrorValue, RangeValue,
                      normalize)
@@ -22,6 +23,12 @@ from .values import (BLANK, CircularReference, ErrorValue, RangeValue,
 DEFAULT_SHEET = "Sheet1"
 BAND = 128               # rows per band of the index of ranges
 TALL = 32                # a range over more bands than this is kept apart
+
+
+def _is_word(name):
+    """True when the whole text is one bare word the tokenizer reads as a name (not a cell, a number, TRUE...)."""
+    toks = tokenize(name)
+    return len(toks) == 2 and toks[0][0] == "NAME" and toks[0][1] == name
 
 
 def _bands(r1, r2):
@@ -136,6 +143,7 @@ class Workbook(object):
         self._bands = {}         # sheet key -> {band: {formula key: how many of its ranges}}
         self._tall = {}          # sheet key -> {formula key: how many tall ranges}
         self._volatile = set()
+        self._names = {}         # lower-cased name -> the parsed reference it stands for
         self._path = []          # cells being computed, for loop detection
         self._computing = 0      # > 0 while a cell's formula is being evaluated
         self._onpath = {}
@@ -203,6 +211,21 @@ class Workbook(object):
             self._remove(sh, row, col)
         else:
             self._install(sh, row, col, value, None, None)
+
+    def define(self, name, target):
+        """A defined name: wb.define("rate", "Sheet1!$B$1"), then "=rate*2" reads that cell.
+
+        target is a cell or a range, written as a reference (no formula).  Names ignore
+        case and cannot look like a cell (A1, XFE1 are cells).  A name is read each time
+        its formula is computed, so defining it again changes every formula that uses it.
+        Raises ValueError for a bad name or a target that is not a reference."""
+        if not _is_word(name):
+            raise ValueError("not a name: %r" % (name,))
+        tree = parse("=" + target)
+        if tree[0] not in ("ref", "range"):
+            raise ValueError("a name must refer to a cell or a range: %r" % (target,))
+        self._names[name.lower()] = tree
+        self._refresh_volatile()
 
     def clear(self, address, sheet=None):
         self.set_value(address, None, sheet)

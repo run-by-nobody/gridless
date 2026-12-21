@@ -273,6 +273,8 @@ def run_case(c):
         wb = Workbook()
         for addr, v in (c.get("cells") or {}).items():
             set_cell(wb, addr, v)
+        for name, target in (c.get("names") or {}).items():
+            wb.define(name, target)
     except Exception as e:
         return False, show(c["expect"]), "crash in set: %s: %s" % (type(e).__name__, str(e)[:80])
     ok, got = check(wb, c["formula"], c["expect"], c.get("tol"))
