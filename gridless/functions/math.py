@@ -58,14 +58,27 @@ def sumproduct(*args):
     return finite(_m.fsum(total))
 
 
-@register("SUMIF", family=F, min_args=2, max_args=3, refs=True)
-def sumif(rng, criterion, sum_range=None):
+@register("SUMIF", family=F, min_args=2, max_args=3, refs=True, ctx=True)
+def sumif(ctx, rng, criterion, sum_range=None):
     crit = _one(criterion)
     if is_error(crit):
         return crit
     hits = _criteria.matching([(rng, crit)])
-    src = grid(rng if sum_range is None or sum_range is BLANK else sum_range)
+    if sum_range is None or sum_range is BLANK:
+        return _sum_at(grid(rng), hits)
+    # The sum range is anchored at its top left and takes the shape of the
+    # criteria range, read through the workbook (its cells are precedents).
+    shape = grid(rng)
+    nr, nc = len(shape), (len(shape[0]) if shape else 0)
+    src = _resize(ctx, sum_range, nr, nc)
     return _sum_at(src, hits)
+
+
+def _resize(ctx, ref, nr, nc):
+    """The grid of a sum range resized to nr x nc from its top left cell."""
+    if not (isinstance(ref, RangeValue) and ref.is_reference):
+        return grid(ref)
+    return ctx.range(ref.row, ref.col, ref.row + nr - 1, ref.col + nc - 1, sheet=ref.sheet).rows
 
 
 @register("SUMIFS", family=F, min_args=3, refs=True)

@@ -38,6 +38,8 @@ def call(name, *args):
     if len(args) < spec.min_args or (spec.max_args is not None
                                      and len(args) > spec.max_args):
         return VALUE
+    if spec.ctx:
+        args = [None] + args   # no workbook here: a sum range that is not a reference is used as it is
     if spec.lazy:
         out = spec.fn(*[(lambda a=a: a) for a in args])
     else:
