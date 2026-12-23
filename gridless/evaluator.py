@@ -323,13 +323,6 @@ def _call(name, arg_nodes, ctx):
         return VALUE
     if spec.volatile:
         ctx.volatile = True
-    if name == "SUM" and n == 1 and arg_nodes[0][0] == "range":
-        sh = ctx._find(arg_nodes[0][1])
-        r1, c1, r2, c2 = _corners(arg_nodes[0])
-        if sh is not None and c1 == c2:
-            total = ctx.workbook._column_total(sh, r1, r2, c1)
-            if total is not None:
-                return normalize(total)
     if spec.lazy:
         args = [_Thunk(a, ctx, spec.refs, i < spec.addr) for i, a in enumerate(arg_nodes)]
         takes = array_args(spec, len(args))

@@ -11,14 +11,7 @@ Finding who depends on a cell must not read every formula of the sheet: the
 ranges are indexed by bands of rows.  A range is filed under each band it
 crosses, and a changed cell asks only its own band.  A range that crosses many
 bands (a whole column) is kept apart and always asked.
-
-A column of running totals (=SUM(A$1:A2), =SUM(A$1:A3), ...) must not add the same
-cells again for each row: _column_total keeps, per column and first row, the sum
-reached at the end of each stretch of rows, and goes on from the last one that is
-still good.  The sums are kept exact (see _grow), so the answer is math.fsum's.
 """
-import math
-
 from .evaluator import Context, _corners, evaluate_tree
 from .functions import REGISTRY
 from .parser import parse
@@ -30,7 +23,6 @@ from .values import (BLANK, CircularReference, ErrorValue, RangeValue,
 DEFAULT_SHEET = "Sheet1"
 BAND = 128               # rows per band of the index of ranges
 TALL = 32                # a range over more bands than this is kept apart
-LONG = 64                # a column at least this long is summed through its marks
 
 
 def _is_word(name):
@@ -43,21 +35,6 @@ def _bands(r1, r2):
     """The bands a range of rows crosses, or None for a tall one."""
     first, last = (r1 - 1) // BAND, (r2 - 1) // BAND
     return None if last - first >= TALL else range(first, last + 1)
-
-
-def _grow(parts, x):
-    """Add x to an exact sum held as a list of floats that do not overlap (Shewchuk)."""
-    i = 0
-    for y in parts:
-        if abs(x) < abs(y):
-            x, y = y, x
-        hi = x + y
-        lo = y - (hi - x)
-        if lo:
-            parts[i] = lo
-            i += 1
-        x = hi
-    parts[i:] = [x]
 
 
 class _Pending(BaseException):
@@ -165,7 +142,6 @@ class Workbook(object):
         self._areas = {}         # sheet key -> {formula key: [(r1, c1, r2, c2), ...]}
         self._bands = {}         # sheet key -> {band: {formula key: how many of its ranges}}
         self._tall = {}          # sheet key -> {formula key: how many tall ranges}
-        self._marks = {}         # (sheet key, col) -> {first row: [(row, exact sum up to it), ...]}
         self._volatile = set()
         self._names = {}         # lower-cased name -> the parsed reference it stands for
         self._path = []          # cells being computed, for loop detection
@@ -355,10 +331,7 @@ class Workbook(object):
     def _mark_dependents(self, key):
         stack = [key]
         while stack:
-            k = stack.pop()
-            if (k[0], k[2]) in self._marks:
-                self._trim(k)
-            for d in self._dependents(k):
+            for d in self._dependents(stack.pop()):
                 cell = self._cell(d)
                 if cell is not None and not cell.stale:
                     cell.stale = True
@@ -484,40 +457,6 @@ class Workbook(object):
                     line.append(cell.value)
             rows.append(line)
         return RangeValue(rows, sheet=sh.name, row=r1, col=c1, nrows=nrows, ncols=ncols)
-
-    def _trim(self, key):
-        """A cell changed, or will: the sums that hold it are no longer good."""
-        for first, marks in self._marks[(key[0], key[2])].items():
-            if key[1] >= first:
-                while marks and marks[-1][0] >= key[1]:
-                    marks.pop()
-
-    def _column_total(self, sh, r1, r2, col):
-        """SUM of rows r1..r2 of one column, or None: read the range the usual way
-        (an error in it, or a sum that overflows)."""
-        if r2 == MAX_ROW:
-            r2 = max(sh.extent()[0], r1 - 1)
-        if r2 - r1 + 1 < LONG:
-            return None
-        marks = self._marks.setdefault((sh.key, col), {}).setdefault(r1, [])
-        at = len(marks)
-        while at and marks[at - 1][0] > r2:
-            at -= 1
-        row, parts = (marks[at - 1][0], list(marks[at - 1][1])) if at else (r1 - 1, [])
-        fresh = []
-        for r in range(row + 1, r2 + 1):
-            v = self._read(sh, r, col)
-            if isinstance(v, ErrorValue):
-                return None
-            if isinstance(v, float):
-                _grow(parts, v)
-                if not math.isfinite(parts[-1]):
-                    return None
-            if (r - r1 + 1) % LONG == 0 or r == r2:
-                fresh.append((r, tuple(parts)))
-        if at == len(marks):
-            marks.extend(fresh)
-        return math.fsum(parts)
 
     # -- recalculation --------------------------------------------------------
 
