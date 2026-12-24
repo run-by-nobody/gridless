@@ -84,9 +84,19 @@ def evaluate_tree(tree, ctx):
     """The value of a formula's tree as a cell shows it: one scalar.
     A range of more than one cell is #VALUE! (no array formulas in 0.1);
     a blank result is 0, as a formula that points at an empty cell shows 0."""
-    v = _ev(tree, ctx)
+    return shown(evaluate_array(tree, ctx))
+
+
+def evaluate_array(tree, ctx):
+    """The whole value of a formula's tree: an array is left whole (a computed
+    array spills into the cells next to its cell; see Workbook._compute)."""
+    return _ev(tree, ctx)
+
+
+def shown(v):
+    """What a cell shows for the value v of its formula (docs/ARRAYS.md A5)."""
     if is_array(v) and not v.is_reference:
-        v = anchor(v)          # docs/ARRAYS.md A5: the cell shows the top left
+        v = anchor(v)          # the cell shows the top left; the rest spills
     v = _one(v)
     return 0.0 if v is BLANK else v
 

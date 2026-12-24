@@ -1,6 +1,6 @@
 # Gridless: arrays
 
-Status: proposal by Nils, implemented on 27 Nov 2026 (task tk_e82b31dc9a3e). Spilling is NOT done.
+Status: proposal by Nils, implemented on 27 Nov 2026 (task tk_e82b31dc9a3e). Spilling: see A6 (24 Dec 2026).
 Code: `gridless/arrays.py` (rules A1-A4), `gridless/evaluator.py`, `gridless/functions/dynamic.py`.
 
 ## The rules
@@ -25,9 +25,16 @@ Code: `gridless/arrays.py` (rules A1-A4), `gridless/evaluator.py`, `gridless/fun
 - **A4. One element, one answer.** An error in one element is that element's answer, not the whole array's:
   `SUM(IFERROR(1/(A1:A3-2),0))` works. A lazy function (IF, IFS, SWITCH) whose first argument is an array
   computes every branch, since each element may need a different one.
-- **A5. What the cell shows (temporary).** A formula whose answer is a computed array shows its top left
-  element: the cell where a spill would start. A written range alone (`=A1:A3`) stays `#VALUE!` (DESIGN §6)
-  until spilling exists. Only Gridless says this: corpus cases that rest on it carry authority `team`.
+- **A5. What the cell shows.** A formula whose answer is a computed array shows its top left
+  element: the cell where the spill starts. A written range alone (`=A1:A3`) stays `#VALUE!` (DESIGN §6):
+  only a computed array spills, not a reference.
+- **A6. Spilling (implemented 24 Dec 2026, task tk_b5fa95b60c61).** The other elements of a computed array
+  fill the cells below and right of the formula's cell (`A1: =SEQUENCE(3)` gives A2 = 2, A3 = 3). Those cells
+  are owned by the formula: a user who writes into one takes it back, and the formula answers `#SPILL!`.
+  When another cell is in the way (or the array would run past the last row/column), the formula answers
+  `#SPILL!` and fills nothing; the cells in the way are remembered, so clearing one computes the formula
+  again. A formula whose array shrinks empties the cells it no longer fills. `#SPILL!` is an eighth error
+  value (decision: needs a team ruling; `ERRORS` in `gridless/values.py`).
 
 ## New functions
 
@@ -36,7 +43,11 @@ answer the array of their numbers; INDEX with row 0 (column 0) answers the whole
 
 ## Not done, and known wrong
 
-- **Spilling**: a formula's array does not fill the neighbour cells, there is no `#SPILL!`.
+- **Spill gaps (A6)**: a reader that is computed while its array formula is still stale and the target cell
+  is empty answers the blank (0) until that formula is computed; `set()` does not compute, by design (test
+  `test_each_cell_computed_once_and_only_when_needed`). A formula that is a scalar now and becomes an array
+  after an input change into an empty target is not seen by its readers until it is read itself.
+- **`A1#`** (the spill of A1) and the `#` operator: not parsed.
 - **`#CALC!`**: FILTER with nothing kept and no if_empty, UNIQUE with nothing left, answer `#VALUE!`;
   spreadsheets answer `#CALC!`, which is not one of our seven error values (decision dc_1853caa061a2).
 - **Whole columns are slow**: `SUM(A:A*1)` builds a million elements: 3.45 s measured today. Correct, slow.

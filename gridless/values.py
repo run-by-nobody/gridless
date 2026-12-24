@@ -63,7 +63,8 @@ REF = ErrorValue("#REF!")
 NAME = ErrorValue("#NAME?")
 NUM = ErrorValue("#NUM!")
 NA = ErrorValue("#N/A")
-ERRORS = dict((e.code, e) for e in (NULL, DIV0, VALUE, REF, NAME, NUM, NA))
+SPILL = ErrorValue("#SPILL!")     # a computed array whose neighbour cells are not free
+ERRORS = dict((e.code, e) for e in (NULL, DIV0, VALUE, REF, NAME, NUM, NA, SPILL))
 
 
 class FormulaError(Exception):

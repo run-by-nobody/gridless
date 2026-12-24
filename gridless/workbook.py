@@ -12,12 +12,13 @@ ranges are indexed by bands of rows.  A range is filed under each band it
 crosses, and a changed cell asks only its own band.  A range that crosses many
 bands (a whole column) is kept apart and always asked.
 """
-from .evaluator import Context, _corners, evaluate_tree
+from .arrays import is_array
+from .evaluator import Context, _corners, evaluate_array, shown
 from .functions import REGISTRY
 from .parser import parse
 from .tokenizer import tokenize
 from .refs import MAX_COL, MAX_ROW, format_address, parse_address
-from .values import (BLANK, CircularReference, ErrorValue, RangeValue,
+from .values import (BLANK, SPILL, CircularReference, ErrorValue, RangeValue,
                      normalize)
 
 DEFAULT_SHEET = "Sheet1"
@@ -50,7 +51,7 @@ class _Pending(BaseException):
 
 class _Cell(object):
     __slots__ = ("value", "formula", "tree", "stale", "cells", "areas", "volatile",
-                 "dcells", "dareas")
+                 "dcells", "dareas", "owner", "spill")
 
     def __init__(self):
         self.value = BLANK
@@ -62,6 +63,8 @@ class _Cell(object):
         self.dcells = ()         # the same, found while computing (INDIRECT, OFFSET):
         self.dareas = ()         # forgotten and found again at every computation
         self.volatile = False
+        self.owner = None        # a spill cell: the key of the formula whose array fills it
+        self.spill = ()          # a formula whose array spills: the keys it fills (not its own)
 
 
 class Sheet(object):
@@ -280,6 +283,30 @@ class Workbook(object):
                         del self._areas[a[0]][key]
             cell.dareas = ()
 
+    def _unspill(self, key, cell):
+        """Remove the cells a formula's array filled (only those still its own)."""
+        if not cell.spill:
+            return
+        sh = self._sheets[key[0]]
+        for rc in cell.spill:
+            sc = sh.cells.get(rc)
+            if sc is not None and sc.owner == key:
+                del sh.cells[rc]
+                sh._extent = None
+                self._mark_dependents((key[0], rc[0], rc[1]))
+        cell.spill = ()
+
+    def _release(self, key, cell):
+        """A user writes into a spill cell: its formula must answer again (#SPILL!)."""
+        if cell.owner is None:
+            return
+        owner_key = cell.owner
+        cell.owner = None
+        owner = self._cell(owner_key)
+        if owner is not None:
+            owner.stale = True
+            self._mark_dependents(owner_key)
+
     def _install(self, sh, row, col, value, formula, tree):
         key = (sh.key, row, col)
         cell = sh.cells.get((row, col))
@@ -287,6 +314,11 @@ class Workbook(object):
             cell = sh.cells[(row, col)] = _Cell()
             sh._extent = None
         else:
+            self._release(key, cell)
+            if tree is None:
+                # a value replaces the formula: its array goes now; a new formula keeps
+                # the cells it filled until it is computed, so their readers still see them
+                self._unspill(key, cell)
             self._forget(key, cell)
         cell.value, cell.formula, cell.tree = value, formula, tree
         cell.volatile = False
@@ -307,11 +339,18 @@ class Workbook(object):
         if cell is None:
             return
         sh._extent = None
+        self._release(key, cell)
+        self._unspill(key, cell)
         self._forget(key, cell)
         self._mark_dependents(key)
 
     def _dependents(self, key):
         out = list(self._single.get(key, ()))
+        cell = self._cell(key)
+        if cell is not None and cell.spill:
+            # the cells an array fills change with the array: their readers go stale too
+            for rc in cell.spill:
+                out.extend(self._dependents((key[0], rc[0], rc[1])))
         areas = self._areas.get(key[0])
         if areas:
             row, col = key[1], key[2]
@@ -399,7 +438,7 @@ class Workbook(object):
         """Compute a formula that lives in no cell, on the default (or given) sheet."""
         tree = parse(formula)
         self._refresh_volatile()
-        return evaluate_tree(tree, Context(self, self.sheet(sheet)))
+        return shown(evaluate_array(tree, Context(self, self.sheet(sheet))))
 
     def recalculate(self):
         """Compute every stale cell now.  Cells outside a loop are computed even
@@ -430,6 +469,12 @@ class Workbook(object):
             return BLANK
         if cell.stale:
             self._ensure((sh.key, row, col))
+        elif cell.owner is not None:
+            owner = self._cell(cell.owner)
+            if owner is not None and owner.stale:
+                self._ensure(cell.owner)
+                cell = sh.cells.get((row, col))
+                return BLANK if cell is None else cell.value
         return cell.value
 
     def _range(self, sh, r1, c1, r2, c2):
@@ -451,7 +496,7 @@ class Workbook(object):
                 cell = cells.get((r, c))
                 if cell is None:
                     line.append(BLANK)
-                elif cell.stale:
+                elif cell.stale or cell.owner is not None:
                     line.append(read(sh, r, c))
                 else:
                     line.append(cell.value)
@@ -464,8 +509,13 @@ class Workbook(object):
         cell = self._cell(key)
         for k in list(cell.cells):
             p = self._cell(k)
-            if p is not None and p.stale:
-                yield k
+            if p is not None:
+                if p.owner is not None:
+                    # a spill cell is as stale as the formula that fills it
+                    if self._stale_key(p.owner):
+                        yield p.owner
+                elif p.stale:
+                    yield k
         for sk, r1, c1, r2, c2 in list(cell.areas):
             sh = self._sheets.get(sk)
             if sh is None:
@@ -476,8 +526,16 @@ class Workbook(object):
                 coords = [rc for rc in sh.cells if r1 <= rc[0] <= r2 and c1 <= rc[1] <= c2]
             for rc in coords:
                 p = sh.cells.get(rc)
-                if p is not None and p.stale:
-                    yield (sk, rc[0], rc[1])
+                if p is not None:
+                    if p.owner is not None:
+                        if self._stale_key(p.owner):
+                            yield p.owner
+                    elif p.stale:
+                        yield (sk, rc[0], rc[1])
+
+    def _stale_key(self, key):
+        o = self._cell(key)
+        return o is not None and o.stale
 
     def _name(self, key):
         return format_address(key[1], key[2], self._sheets[key[0]].name)
@@ -536,14 +594,48 @@ class Workbook(object):
         ctx = Context(self, sh, key[1], key[2], key)
         self._computing += 1
         try:
-            value = evaluate_tree(cell.tree, ctx)
+            whole = evaluate_array(cell.tree, ctx)
         finally:
             self._computing -= 1
+        self._unspill(key, cell)
+        value = shown(whole)
+        if is_array(whole) and not whole.is_reference:
+            value = self._spill(key, cell, sh, whole, value)
         cell.value = value
         cell.stale = False
         if ctx.volatile:
             cell.volatile = True
             self._volatile.add(key)
+
+    def _spill(self, key, cell, sh, arr, first):
+        """Fill the cells next to a formula's cell with its array (docs/ARRAYS.md A6).
+        The cell keeps the top left; when another cell is in the way, the answer is
+        #SPILL! and nothing is filled.  Returns what the formula's cell shows."""
+        r0, c0 = key[1], key[2]
+        if r0 + arr.nrows - 1 > MAX_ROW or c0 + arr.ncols - 1 > MAX_COL:
+            return SPILL
+        rcs = [(r0 + i, c0 + j) for i in range(arr.nrows) for j in range(arr.ncols)
+               if i or j]
+        blockers = [rc for rc in rcs if rc in sh.cells]
+        if blockers:
+            # the answer depends on those cells: when one is cleared, this formula is computed again
+            cell.dcells = tuple((sh.key,) + rc for rc in rcs)
+            for k in cell.dcells:
+                self._single.setdefault(k, set()).add(key)
+            return SPILL
+        for i in range(arr.nrows):
+            for j in range(arr.ncols):
+                if i or j:
+                    v = arr.rows[i][j]
+                    sc = _Cell()
+                    sc.value = 0.0 if v is BLANK else v
+                    sc.owner = key
+                    sh.cells[(r0 + i, c0 + j)] = sc
+        sh._extent = None
+        cell.spill = tuple(rcs)
+        for rc in rcs:
+            self._mark_dependents((key[0], rc[0], rc[1]))
+        return first
 
 
 def evaluate(formula, cells=None, sheet=None):
