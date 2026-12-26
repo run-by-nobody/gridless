@@ -1,4 +1,5 @@
-"""Engineering: base conversions (BIN, OCT, HEX), bit operators, ERF, DELTA, GESTEP.
+"""Engineering: base conversions (BIN, OCT, HEX), bit operators, ERF, DELTA, GESTEP,
+COMPLEX and the IM* complex-number functions (see the complex section below).
 
 Rules we chose (read from the function pages, not copied from them):
 - Text input of BIN2DEC, OCT2DEC, HEX2DEC and friends: at most 10 characters
@@ -12,8 +13,9 @@ Rules we chose (read from the function pages, not copied from them):
 A blank cell as input is an empty text, so #NUM!.
 """
 import math as _m
+import re as _re
 from gridless.functions import register
-from gridless.values import BLANK, VALUE, NUM, is_error
+from gridless.values import BLANK, VALUE, NUM, DIV0, RangeValue, is_error
 from gridless.functions._util import num, scalar, is_num
 
 F = "engineering"
@@ -293,3 +295,391 @@ def gestep(number, step=None):
     if is_error(y):
         return y
     return 1.0 if x >= y else 0.0
+
+
+# ---- complex numbers: COMPLEX and the IM* functions ---------------------------
+# A complex number is text "x+yi" or "x+yj" (either suffix; a part may be left
+# out: "i", "-2j", "3"), or a real number. Our rules, from the function pages
+# and the team's reading (not checked against a spreadsheet yet):
+# - two different suffixes among the arguments are #VALUE!;
+# - an answer with no imaginary part is written as a real number;
+# - a suffix-less input gives an 'i' answer; an input with a suffix keeps it;
+# - a zero divisor (IMDIV, and the reciprocal functions IMSEC, IMCSC...) is #NUM!;
+#   IMLN, IMLOG10, IMLOG2 of zero are #NUM!; IMARGUMENT of zero is #DIV/0!;
+# - parts that are rounding noise next to the other part become 0 (IMSQRT("-4") is 2i);
+# - results carry 15 significant digits, with E for the exponent.
+_NUMRE = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+_REAL_RE = _re.compile(r"[+-]?" + _NUMRE)
+_IMAG_RE = _re.compile(r"([+-]?)(" + _NUMRE + r")?([ij])")
+_FULL_RE = _re.compile(r"([+-]?" + _NUMRE + r")([+-])(" + _NUMRE + r")?([ij])")
+
+
+def _parse(v):
+    """(real, imaginary, suffix or None) of one argument, or an error value."""
+    v = scalar(v)
+    if is_error(v):
+        return v
+    if isinstance(v, bool):
+        return VALUE
+    if is_num(v):
+        return (float(v), 0.0, None) if _m.isfinite(v) else NUM
+    if not isinstance(v, str):
+        return NUM                                      # blank: an empty text
+    if _REAL_RE.fullmatch(v):
+        x = float(v)
+        return (x, 0.0, None) if _m.isfinite(x) else NUM
+    m = _IMAG_RE.fullmatch(v)
+    if m:
+        sign, mag, suf = m.groups()
+        re_, im = 0.0, (float(mag) if mag else 1.0)
+    else:
+        m = _FULL_RE.fullmatch(v)
+        if not m:
+            return NUM
+        re_s, sign, mag, suf = m.groups()
+        re_, im = float(re_s), (float(mag) if mag else 1.0)
+    if sign == "-":
+        im = -im
+    if not (_m.isfinite(re_) and _m.isfinite(im)):
+        return NUM
+    return (re_, im, suf)
+
+
+def _fmt(x):
+    if x == 0:
+        return "0"
+    return ("%.15g" % x).replace("e", "E")
+
+
+def _out(re_, im, suf=None):
+    """The text of re + im*suf, as Excel writes it: 3+4i, -i, 2j, 5."""
+    if not (_m.isfinite(re_) and _m.isfinite(im)):
+        return NUM
+    suf = suf or "i"
+    if im == 0:
+        return _fmt(re_)
+    coef = "" if abs(im) == 1 else _fmt(abs(im))
+    if re_ == 0:
+        return ("-" if im < 0 else "") + coef + suf
+    return _fmt(re_) + ("-" if im < 0 else "+") + coef + suf
+
+
+def _clean(re_, im):
+    top = max(abs(re_), abs(im))
+    if abs(re_) < top * 1e-15:
+        re_ = 0.0
+    if abs(im) < top * 1e-15:
+        im = 0.0
+    return re_, im
+
+
+def _suffix(*ps):
+    """The one suffix the arguments carry ('i' when none has one), or #VALUE!."""
+    sufs = set(p[2] for p in ps if p[2])
+    if len(sufs) > 1:
+        return VALUE
+    return sufs.pop() if sufs else "i"
+
+
+def _mul(a, b):
+    return (a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0])
+
+
+def _div(a, b):
+    d = b[0] * b[0] + b[1] * b[1]
+    if d == 0:
+        return None
+    return ((a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d)
+
+
+def _ipow(z, n):
+    result, base = (1.0, 0.0), z
+    while n:
+        if n & 1:
+            result = _mul(result, base)
+        base = _mul(base, base)
+        n >>= 1
+    return result
+
+
+def _polar(x, y):
+    return _m.hypot(x, y), _m.atan2(y, x)
+
+
+def _many(args):
+    """The parsed arguments of IMSUM and its family; a range skips its blank cells."""
+    items = []
+    for a in args:
+        for v in (a.flat() if isinstance(a, RangeValue) else [a]):
+            if isinstance(a, RangeValue) and v is BLANK:
+                continue
+            p = _parse(v)
+            if is_error(p):
+                return p
+            items.append(p)
+    return items if items else NUM
+
+
+def _sin(x, y):
+    return (_m.sin(x) * _m.cosh(y), _m.cos(x) * _m.sinh(y))
+
+
+def _cos(x, y):
+    return (_m.cos(x) * _m.cosh(y), -_m.sin(x) * _m.sinh(y))
+
+
+def _sinh(x, y):
+    return (_m.sinh(x) * _m.cos(y), _m.cosh(x) * _m.sin(y))
+
+
+def _cosh(x, y):
+    return (_m.cosh(x) * _m.cos(y), _m.sinh(x) * _m.sin(y))
+
+
+def _apply(z, fn, invert=False):
+    """fn gives the complex result for (x, y); invert takes 1 over it (a zero is #NUM!)."""
+    p = _parse(z)
+    if is_error(p):
+        return p
+    try:
+        w = fn(p[0], p[1])
+        if w is not None and invert:
+            w = _div((1.0, 0.0), w)
+        if w is None:
+            return NUM
+        return _out(w[0], w[1], p[2])
+    except (OverflowError, ValueError, ZeroDivisionError):
+        return NUM
+
+
+def _log(z, base=None):
+    p = _parse(z)
+    if is_error(p):
+        return p
+    if p[0] == 0 and p[1] == 0:
+        return NUM
+    r, th = _polar(p[0], p[1])
+    lr = _m.log(r)
+    if base:
+        lr, th = lr / base, th / base
+    return _out(lr, th, p[2])
+
+
+@register("COMPLEX", family=F, min_args=2, max_args=3)
+def complex_(real, imag, suffix=None):
+    x = num(real)
+    if is_error(x):
+        return x
+    y = num(imag)
+    if is_error(y):
+        return y
+    s = "i" if suffix is None else scalar(suffix)
+    if is_error(s):
+        return s
+    if not isinstance(s, str) or s not in ("i", "j"):
+        return VALUE
+    return _out(x, y, s)
+
+
+@register("IMREAL", family=F, min_args=1, max_args=1)
+def imreal(z):
+    p = _parse(z)
+    return p if is_error(p) else p[0]
+
+
+@register("IMAGINARY", family=F, min_args=1, max_args=1)
+def imaginary(z):
+    p = _parse(z)
+    return p if is_error(p) else p[1]
+
+
+@register("IMABS", family=F, min_args=1, max_args=1)
+def imabs(z):
+    p = _parse(z)
+    return p if is_error(p) else _m.hypot(p[0], p[1])
+
+
+@register("IMARGUMENT", family=F, min_args=1, max_args=1)
+def imargument(z):
+    p = _parse(z)
+    if is_error(p):
+        return p
+    if p[0] == 0 and p[1] == 0:
+        return DIV0
+    return _m.atan2(p[1], p[0])
+
+
+@register("IMCONJUGATE", family=F, min_args=1, max_args=1)
+def imconjugate(z):
+    p = _parse(z)
+    return p if is_error(p) else _out(p[0], -p[1], p[2])
+
+
+@register("IMSUM", family=F, min_args=1, max_args=None)
+def imsum(*args):
+    items = _many(args)
+    if is_error(items):
+        return items
+    s = _suffix(*items)
+    if is_error(s):
+        return s
+    return _out(sum(p[0] for p in items), sum(p[1] for p in items), s)
+
+
+@register("IMPRODUCT", family=F, min_args=1, max_args=None)
+def improduct(*args):
+    items = _many(args)
+    if is_error(items):
+        return items
+    s = _suffix(*items)
+    if is_error(s):
+        return s
+    acc = (1.0, 0.0)
+    for p in items:
+        acc = _mul(acc, (p[0], p[1]))
+    return _out(acc[0], acc[1], s)
+
+
+@register("IMSUB", family=F, min_args=2, max_args=2)
+def imsub(a, b):
+    pa, pb = _parse(a), _parse(b)
+    if is_error(pa):
+        return pa
+    if is_error(pb):
+        return pb
+    s = _suffix(pa, pb)
+    if is_error(s):
+        return s
+    return _out(pa[0] - pb[0], pa[1] - pb[1], s)
+
+
+@register("IMDIV", family=F, min_args=2, max_args=2)
+def imdiv(a, b):
+    pa, pb = _parse(a), _parse(b)
+    if is_error(pa):
+        return pa
+    if is_error(pb):
+        return pb
+    s = _suffix(pa, pb)
+    if is_error(s):
+        return s
+    w = _div((pa[0], pa[1]), (pb[0], pb[1]))
+    return NUM if w is None else _out(w[0], w[1], s)
+
+
+@register("IMPOWER", family=F, min_args=2, max_args=2)
+def impower(z, n):
+    p = _parse(z)
+    if is_error(p):
+        return p
+    k = num(n)
+    if is_error(k):
+        return k
+    x, y = p[0], p[1]
+    if x == 0 and y == 0:
+        return _out(0.0, 0.0, p[2]) if k > 0 else NUM
+    try:
+        if k == int(k) and abs(k) <= 1024:
+            w = _ipow((x, y), int(abs(k)))
+            if k < 0:
+                w = _div((1.0, 0.0), w)
+        else:
+            r, th = _polar(x, y)
+            rp = r ** k
+            w = _clean(rp * _m.cos(k * th), rp * _m.sin(k * th))
+        if w is None:
+            return NUM
+    except (OverflowError, ZeroDivisionError, ValueError):
+        return NUM
+    return _out(w[0], w[1], p[2])
+
+
+@register("IMSQRT", family=F, min_args=1, max_args=1)
+def imsqrt(z):
+    p = _parse(z)
+    if is_error(p):
+        return p
+    if p[0] == 0 and p[1] == 0:
+        return _out(0.0, 0.0, p[2])
+    r, th = _polar(p[0], p[1])
+    s = _m.sqrt(r)
+    re_, im = _clean(s * _m.cos(th / 2), s * _m.sin(th / 2))
+    return _out(re_, im, p[2])
+
+
+@register("IMEXP", family=F, min_args=1, max_args=1)
+def imexp(z):
+    p = _parse(z)
+    if is_error(p):
+        return p
+    try:
+        e = _m.exp(p[0])
+    except OverflowError:
+        return NUM
+    return _out(e * _m.cos(p[1]), e * _m.sin(p[1]), p[2])
+
+
+@register("IMLN", family=F, min_args=1, max_args=1)
+def imln(z):
+    return _log(z)
+
+
+@register("IMLOG10", family=F, min_args=1, max_args=1)
+def imlog10(z):
+    return _log(z, _m.log(10))
+
+
+@register("IMLOG2", family=F, min_args=1, max_args=1)
+def imlog2(z):
+    return _log(z, _m.log(2))
+
+
+@register("IMSIN", family=F, min_args=1, max_args=1)
+def imsin(z):
+    return _apply(z, _sin)
+
+
+@register("IMCOS", family=F, min_args=1, max_args=1)
+def imcos(z):
+    return _apply(z, _cos)
+
+
+@register("IMSINH", family=F, min_args=1, max_args=1)
+def imsinh(z):
+    return _apply(z, _sinh)
+
+
+@register("IMCOSH", family=F, min_args=1, max_args=1)
+def imcosh(z):
+    return _apply(z, _cosh)
+
+
+@register("IMTAN", family=F, min_args=1, max_args=1)
+def imtan(z):
+    return _apply(z, lambda x, y: _div(_sin(x, y), _cos(x, y)))
+
+
+@register("IMCOT", family=F, min_args=1, max_args=1)
+def imcot(z):
+    return _apply(z, lambda x, y: _div(_cos(x, y), _sin(x, y)))
+
+
+@register("IMSEC", family=F, min_args=1, max_args=1)
+def imsec(z):
+    return _apply(z, _cos, invert=True)
+
+
+@register("IMCSC", family=F, min_args=1, max_args=1)
+def imcsc(z):
+    return _apply(z, _sin, invert=True)
+
+
+@register("IMSECH", family=F, min_args=1, max_args=1)
+def imsech(z):
+    return _apply(z, _cosh, invert=True)
+
+
+@register("IMCSCH", family=F, min_args=1, max_args=1)
+def imcsch(z):
+    return _apply(z, _sinh, invert=True)
+

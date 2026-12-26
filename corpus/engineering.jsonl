@@ -46,3 +46,24 @@
 {"id": "engineering-046", "formula": "=GESTEP(5,4)", "expect": 1, "authority": "reading", "source": "GESTEP function page: GESTEP(5,4) is 1", "family": "engineering"}
 {"id": "engineering-047", "formula": "=GESTEP(-1)", "expect": 0, "authority": "reading", "source": "GESTEP function page: GESTEP(-1) is 0", "family": "engineering"}
 {"id": "engineering-048", "formula": "=GESTEP(5)", "expect": 1, "authority": "reading", "source": "GESTEP function page: the step is 0 when not given", "family": "engineering"}
+{"id": "engineering-im-01", "formula": "=IMSUM(\"3+4i\",\"5-3i\")", "expect": "8+i", "authority": "reading", "source": "IMSUM documentation: sum of 3+4i and 5-3i", "family": "engineering"}
+{"id": "engineering-im-02", "formula": "=IMABS(\"3+4i\")", "expect": 5, "authority": "reading", "source": "IMABS documentation: the modulus of 3+4i is 5", "family": "engineering"}
+{"id": "engineering-im-03", "formula": "=IMARGUMENT(\"3+4i\")", "expect": 0.9272952180016122, "authority": "reading", "source": "IMARGUMENT documentation: the angle of 3+4i, atan(4/3)", "family": "engineering"}
+{"id": "engineering-im-04", "formula": "=IMCONJUGATE(\"3+4i\")", "expect": "3-4i", "authority": "reading", "source": "IMCONJUGATE documentation: the conjugate of 3+4i", "family": "engineering"}
+{"id": "engineering-im-05", "formula": "=IMREAL(\"3+4i\")", "expect": 3, "authority": "reading", "source": "IMREAL documentation: the real part of 3+4i", "family": "engineering"}
+{"id": "engineering-im-06", "formula": "=IMAGINARY(\"3+4i\")", "expect": 4, "authority": "reading", "source": "IMAGINARY documentation: the imaginary part of 3+4i", "family": "engineering"}
+{"id": "engineering-im-07", "formula": "=IMPRODUCT(\"3+4i\",\"5-3i\")", "expect": "27+11i", "authority": "reading", "source": "IMPRODUCT documentation: (3+4i)(5-3i) = 27+11i", "family": "engineering"}
+{"id": "engineering-im-08", "formula": "=IMSUB(\"5+3i\",\"2+i\")", "expect": "3+2i", "authority": "reading", "source": "IMSUB documentation: difference of 5+3i and 2+i", "family": "engineering"}
+{"id": "engineering-im-09", "formula": "=IMSQRT(\"-4\")", "expect": "2i", "authority": "reading", "source": "IMSQRT documentation: principal root of -4 is 2i", "family": "engineering"}
+{"id": "engineering-im-10", "formula": "=IMPOWER(\"1+i\",2)", "expect": "2i", "authority": "reading", "source": "IMPOWER documentation: (1+i) squared is 2i", "family": "engineering"}
+{"id": "engineering-im-11", "formula": "=IMLN(\"1\")", "expect": "0", "authority": "reading", "source": "IMLN documentation: ln of 1 is 0", "family": "engineering"}
+{"id": "engineering-im-12", "formula": "=IMEXP(\"0\")", "expect": "1", "authority": "reading", "source": "IMEXP documentation: e to the power of 0 is 1", "family": "engineering"}
+{"id": "engineering-im-13", "formula": "=COMPLEX(3,4)", "expect": "3+4i", "authority": "reading", "source": "COMPLEX documentation: 3 and 4 give 3+4i", "family": "engineering"}
+{"id": "engineering-im-14", "formula": "=COMPLEX(0,-1)", "expect": "-i", "authority": "reading", "source": "COMPLEX documentation: a real part of 0 is left out; -1 gives -i", "family": "engineering"}
+{"id": "engineering-im-15", "formula": "=COMPLEX(3,4,\"j\")", "expect": "3+4j", "authority": "reading", "source": "COMPLEX documentation: suffix j is kept", "family": "engineering"}
+{"id": "engineering-im-16", "formula": "=IMSUM(\"1+i\",\"2j\")", "expect": {"error": "#VALUE!"}, "authority": "reading", "source": "IMSUM documentation: mixed suffixes i and j are #VALUE!", "family": "engineering"}
+{"id": "engineering-im-17", "formula": "=IMREAL(\"abc\")", "expect": {"error": "#NUM!"}, "authority": "reading", "source": "IMREAL documentation: text that is not a complex number is #NUM!", "family": "engineering"}
+{"id": "engineering-im-18", "formula": "=IMARGUMENT(\"0\")", "expect": {"error": "#DIV/0!"}, "authority": "reading", "source": "IMARGUMENT documentation: the argument of zero is #DIV/0!", "family": "engineering"}
+{"id": "engineering-im-19", "formula": "=IMLN(\"0\")", "expect": {"error": "#NUM!"}, "authority": "reading", "source": "IMLN documentation: the logarithm of zero is #NUM!", "family": "engineering"}
+{"id": "engineering-im-20", "formula": "=IMSIN(\"0\")", "expect": "0", "authority": "reading", "source": "IMSIN documentation: sine of 0 is 0", "family": "engineering"}
+{"id": "engineering-im-21", "formula": "=IMCOS(\"0\")", "expect": "1", "authority": "reading", "source": "IMCOS documentation: cosine of 0 is 1", "family": "engineering"}
