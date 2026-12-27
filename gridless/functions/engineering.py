@@ -15,7 +15,7 @@ A blank cell as input is an empty text, so #NUM!.
 import math as _m
 import re as _re
 from gridless.functions import register
-from gridless.values import BLANK, VALUE, NUM, DIV0, RangeValue, is_error
+from gridless.values import BLANK, VALUE, NUM, NA, DIV0, RangeValue, is_error
 from gridless.functions._util import num, scalar, is_num
 
 F = "engineering"
@@ -683,3 +683,85 @@ def imsech(z):
 def imcsch(z):
     return _apply(z, _sinh, invert=True)
 
+
+
+# ---- CONVERT -------------------------------------------------------------
+# Our unit table (team rule, not yet checked against the published unit list):
+# each unit is (kind, factor to the base unit of its kind). Temperature is
+# not a factor: it is converted through kelvin. Units not in this table are
+# not done yet and answer #N/A, as an unknown unit does.
+_UNITS = {
+    "g": ("mass", 1.0), "lbm": ("mass", 453.59237),
+    "ozm": ("mass", 28.349523125), "stone": ("mass", 6350.29318),
+    "ton": ("mass", 907184.74),
+    "m": ("distance", 1.0), "mi": ("distance", 1609.344),
+    "in": ("distance", 0.0254), "ft": ("distance", 0.3048),
+    "yd": ("distance", 0.9144),
+    "yr": ("time", 31557600.0), "day": ("time", 86400.0),
+    "hr": ("time", 3600.0), "mn": ("time", 60.0),
+    "sec": ("time", 1.0), "s": ("time", 1.0),
+    "l": ("volume", 0.001), "lt": ("volume", 0.001), "L": ("volume", 0.001),
+    "C": ("temperature", None), "cel": ("temperature", None),
+    "F": ("temperature", None), "fah": ("temperature", None),
+    "K": ("temperature", None), "kel": ("temperature", None),
+}
+_TEMP_SCALE = {"C": "C", "cel": "C", "F": "F", "fah": "F", "K": "K", "kel": "K"}
+_PREFIX = {"Y": 1e24, "Z": 1e21, "E": 1e18, "P": 1e15, "T": 1e12, "G": 1e9,
+           "M": 1e6, "k": 1e3, "d": 1e-1, "c": 1e-2, "m": 1e-3, "u": 1e-6,
+           "n": 1e-9, "p": 1e-12, "f": 1e-15, "a": 1e-18, "z": 1e-21,
+           "y": 1e-24}
+_PREFIXABLE = ("g", "m")                 # the only units we take a prefix on
+
+
+def _unit(name):
+    """(kind, factor, scale) of a unit name, or None. A unit name is exact
+    (case-sensitive), or a metric prefix and a prefixable unit, as in kg."""
+    if name in _UNITS:
+        kind, f = _UNITS[name]
+        return kind, f, _TEMP_SCALE.get(name)
+    if len(name) > 1 and name[0] in _PREFIX and name[1:] in _PREFIXABLE:
+        kind, f = _UNITS[name[1:]]
+        return kind, f * _PREFIX[name[0]], None
+    return None
+
+
+def _to_kelvin(x, scale):
+    if scale == "C":
+        return x + 273.15
+    if scale == "F":
+        return (x - 32.0) * 5.0 / 9.0 + 273.15
+    return x
+
+
+def _from_kelvin(k, scale):
+    if scale == "C":
+        return k - 273.15
+    if scale == "F":
+        return (k - 273.15) * 9.0 / 5.0 + 32.0
+    return k
+
+
+@register("CONVERT", family=F, min_args=3, max_args=3)
+def convert(number, from_unit, to_unit):
+    x = num(number)
+    if is_error(x):
+        return x
+    a = scalar(from_unit)
+    if is_error(a):
+        return a
+    b = scalar(to_unit)
+    if is_error(b):
+        return b
+    if not isinstance(a, str) or not isinstance(b, str):
+        return VALUE
+    ua, ub = _unit(a), _unit(b)
+    if ua is None or ub is None or ua[0] != ub[0]:
+        return NA                                    # unknown unit, or two kinds
+    if ua[0] == "temperature":
+        if ua[2] is None or ub[2] is None:
+            return NA
+        out = _from_kelvin(_to_kelvin(x, ua[2]), ub[2])
+    else:
+        out = x * ua[1] / ub[1]
+    # 15 significant digits: 12 feet to inches is 12, not 12.000000000000002
+    return float("%.15g" % out)
