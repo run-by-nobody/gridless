@@ -246,12 +246,17 @@ def matches(expect, got, tol=None):
     return False
 
 
-def check(wb, formula, expect, tol):
-    """-> (ok, text of what we got)"""
+def check(wb, formula, expect, tol, at=None):
+    """-> (ok, text of what we got).  With `at` (an address), the formula is put in that cell and
+    the cell's value is read: what a spill or a blocked spill needs, since it depends on the cell."""
     from gridless import CircularReference
     want_cycle = isinstance(expect, dict) and "circular" in expect
     try:
-        got = wb.evaluate(formula)
+        if at:
+            wb.set(at, formula)
+            got = wb.get(at)
+        else:
+            got = wb.evaluate(formula)
     except CircularReference as e:
         return want_cycle, "CircularReference(%s)" % e
     except RecursionError:
@@ -277,7 +282,7 @@ def run_case(c):
             wb.define(name, target)
     except Exception as e:
         return False, show(c["expect"]), "crash in set: %s: %s" % (type(e).__name__, str(e)[:80])
-    ok, got = check(wb, c["formula"], c["expect"], c.get("tol"))
+    ok, got = check(wb, c["formula"], c["expect"], c.get("tol"), c.get("at"))
     if not ok:
         return False, show(c["expect"]), got
     for i, st in enumerate(c.get("steps") or [], 1):
@@ -286,7 +291,7 @@ def run_case(c):
                 set_cell(wb, addr, v)
         except Exception as e:
             return False, "step %d: %s" % (i, show(st["expect"])), "crash in set: %s: %s" % (type(e).__name__, str(e)[:80])
-        ok, got = check(wb, c["formula"], st["expect"], c.get("tol"))
+        ok, got = check(wb, c["formula"], st["expect"], c.get("tol"), c.get("at"))
         if not ok:
             return False, "step %d: %s" % (i, show(st["expect"])), got
     return True, "", ""
